@@ -1,0 +1,21 @@
+归途 · 生存与远征
+
+项目原创代码与程序化几何由本项目制作；衍生冷杉模型的第三方来源见下文。
+背包物品图和室内植物装饰图由 OpenAI 图像生成工具为本项目生成，不属于第三方 CC0 素材。
+系统字体由 Windows 提供，不随游戏分发。
+
+第三方地表、植被贴图、衍生冷杉模型和摄影天空：Poly Haven，CC0 1.0 Universal。
+Forest Ground 04: https://polyhaven.com/a/forest_ground_04
+Weathered Planks: https://polyhaven.com/a/weathered_planks
+Rock Face: https://polyhaven.com/a/rock_face
+Gravel Floor: https://polyhaven.com/a/gravel_floor
+Fir Tree 01: https://polyhaven.com/a/fir_tree_01
+冷杉源作者：Rob Tuytel、Rico Cilliers；枝簇筛选、木质几何重建和距离档位由本项目制作。
+Grass Medium 02: https://polyhaven.com/a/grass_medium_02
+Kloppenheim 01 Pure Sky: https://polyhaven.com/a/kloppenheim_01_puresky
+天空作者：Greg Zaal、Jarod Guest。
+许可说明：https://polyhaven.com/license
+许可原文：https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+下载地址、校验值与生成来源见发布包 ASSET_SOURCES.json。
+素材可离线使用，游戏运行不要求账号或网络。

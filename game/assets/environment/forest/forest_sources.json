@@ -1,0 +1,108 @@
+{
+  "provider": "Poly Haven",
+  "asset": "fir_tree_01",
+  "authors": {
+    "Rob Tuytel": "photography",
+    "Rico Cilliers": "modeling"
+  },
+  "license": "CC0",
+  "license_url": "https://polyhaven.com/license",
+  "asset_page": "https://polyhaven.com/a/fir_tree_01",
+  "metadata_url": "https://api.polyhaven.com/files/fir_tree_01",
+  "original": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/fir_tree_01/fir_tree_01_1k.blend",
+    "bytes": 218986261,
+    "md5": "a08031ea8ffb49711b294e1c8213a909",
+    "sha256": "153d20aae6d7c63a4c52689d91e8bead78f6d17a70e11ef4d03d19953383de00",
+    "packaged": false
+  },
+  "derivation": "Three original LOD2 crowns. Whole folded twig components selected by height/azimuth and area, enlarged locally; source-axis woody branch proxies and rooted trunk. Static per-spray crown-interior occlusion colors. No texture generation, no runtime simulation, no new physics.",
+  "existing_textures": "../foliage_sources.json (CC0 fir diffuse/alpha/normal/roughness)",
+  "file": "res://assets/environment/forest/fir_forest.glb",
+  "sha256": "5f25e7cdf15a5e08440e54fca6b2c06b5f8453ed546aa5df0fddbba6ab58208a",
+  "bytes": 2864496,
+  "meshes": [
+    {
+      "variant": 0,
+      "lod": 0,
+      "source_folded_sprays": 1716,
+      "retained_sprays": 479,
+      "leaf_triangles": 5399,
+      "triangles": 5847,
+      "height": 11.4
+    },
+    {
+      "variant": 0,
+      "lod": 1,
+      "source_folded_sprays": 1716,
+      "retained_sprays": 140,
+      "leaf_triangles": 1599,
+      "triangles": 1755,
+      "height": 11.4
+    },
+    {
+      "variant": 0,
+      "lod": 2,
+      "source_folded_sprays": 1716,
+      "retained_sprays": 36,
+      "leaf_triangles": 399,
+      "triangles": 431,
+      "height": 11.4
+    },
+    {
+      "variant": 1,
+      "lod": 0,
+      "source_folded_sprays": 960,
+      "retained_sprays": 494,
+      "leaf_triangles": 5398,
+      "triangles": 5846,
+      "height": 13.3
+    },
+    {
+      "variant": 1,
+      "lod": 1,
+      "source_folded_sprays": 960,
+      "retained_sprays": 143,
+      "leaf_triangles": 1600,
+      "triangles": 1756,
+      "height": 13.3
+    },
+    {
+      "variant": 1,
+      "lod": 2,
+      "source_folded_sprays": 960,
+      "retained_sprays": 35,
+      "leaf_triangles": 394,
+      "triangles": 426,
+      "height": 13.3
+    },
+    {
+      "variant": 2,
+      "lod": 0,
+      "source_folded_sprays": 366,
+      "retained_sprays": 366,
+      "leaf_triangles": 2771,
+      "triangles": 3219,
+      "height": 9.8
+    },
+    {
+      "variant": 2,
+      "lod": 1,
+      "source_folded_sprays": 366,
+      "retained_sprays": 196,
+      "leaf_triangles": 1597,
+      "triangles": 1753,
+      "height": 9.8
+    },
+    {
+      "variant": 2,
+      "lod": 2,
+      "source_folded_sprays": 366,
+      "retained_sprays": 42,
+      "leaf_triangles": 396,
+      "triangles": 428,
+      "height": 9.8
+    }
+  ],
+  "limitations": "Geometry and texture budget are offline measurements. Native appearance, actual visible triangles/draw calls and frame timing require separate game render review."
+}

@@ -1,0 +1,281 @@
+{
+  "provider": "Poly Haven",
+  "license": "CC0",
+  "license_url": "https://polyhaven.com/license",
+  "source_kind": "Downloaded photographic PBR plant maps; not original or AI-generated textures.",
+  "geometry": "This manifest covers photographic plant textures and original groundcover geometry. Since 0.1.18, fir meshes derive from Poly Haven fir_tree_01: see forest/forest_sources.json for source, license and simplification provenance.",
+  "processing": "RGB diffuse plus original alpha; OpenGL normal RGB plus original ARM green roughness; 8-bit PNG, no painted changes.",
+  "sources": [
+    {
+      "asset": "fir_tree_01",
+      "channel": "twig_diff",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_tree_01/fir_tree_01_twig_diff_1k.jpg",
+      "asset_page": "https://polyhaven.com/a/fir_tree_01",
+      "metadata_url": "https://api.polyhaven.com/files/fir_tree_01",
+      "bytes": 371741,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "md5": "d267b1117a5d6dbbbd620bd997fb498e",
+      "sha256": "8c0833a10e4fd44498d848cf9e659fe250a3813984cbd679f42430eb98c61fb8",
+      "license": "CC0",
+      "license_url": "https://polyhaven.com/license",
+      "cache_file": "evidence\\foliage-source-cache-0.1.12\\fir_tree_01_twig_diff_1k.jpg"
+    },
+    {
+      "asset": "fir_tree_01",
+      "channel": "twig_alpha",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fir_tree_01/fir_tree_01_twig_alpha_1k.png",
+      "asset_page": "https://polyhaven.com/a/fir_tree_01",
+      "metadata_url": "https://api.polyhaven.com/files/fir_tree_01",
+      "bytes": 371026,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "md5": "02ab808c8b2ff77ad9fdb2f92892db80",
+      "sha256": "3f399629337e7ac3af27a01b08ffb9c0d60224a9dd374a1427761a5c2eea9d6e",
+      "license": "CC0",
+      "license_url": "https://polyhaven.com/license",
+      "cache_file": "evidence\\foliage-source-cache-0.1.12\\fir_tree_01_twig_alpha_1k.png"
+    },
+    {
+      "asset": "fir_tree_01",
+      "channel": "twig_nor_gl",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fir_tree_01/fir_tree_01_twig_nor_gl_1k.png",
+      "asset_page": "https://polyhaven.com/a/fir_tree_01",
+      "metadata_url": "https://api.polyhaven.com/files/fir_tree_01",
+      "bytes": 1825146,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "md5": "300954dfeee0541ad8512db4616de3c1",
+      "sha256": "cbb6b8179a9f7f6e84fd15d1f422bc342841d20845b2bad437612f03fb0067de",
+      "license": "CC0",
+      "license_url": "https://polyhaven.com/license",
+      "cache_file": "evidence\\foliage-source-cache-0.1.12\\fir_tree_01_twig_nor_gl_1k.png"
+    },
+    {
+      "asset": "fir_tree_01",
+      "channel": "twig_arm",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_tree_01/fir_tree_01_twig_arm_1k.jpg",
+      "asset_page": "https://polyhaven.com/a/fir_tree_01",
+      "metadata_url": "https://api.polyhaven.com/files/fir_tree_01",
+      "bytes": 407309,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "md5": "b0d09189350cb716533c1590fec8f8a4",
+      "sha256": "d66c81fc073ee7ea97a76b6da2399769f16944e50ef0e007f09c95619f597c79",
+      "license": "CC0",
+      "license_url": "https://polyhaven.com/license",
+      "cache_file": "evidence\\foliage-source-cache-0.1.12\\fir_tree_01_twig_arm_1k.jpg"
+    },
+    {
+      "asset": "fir_tree_01",
+      "channel": "bark_diff",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_tree_01/fir_tree_01_bark_diff_1k.jpg",
+      "asset_page": "https://polyhaven.com/a/fir_tree_01",
+      "metadata_url": "https://api.polyhaven.com/files/fir_tree_01",
+      "bytes": 776567,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "md5": "93265c0d9fbd3cf17deabdb68aa8b5e9",
+      "sha256": "a5d25150ba1bee10008c039f98aa3c73b4477a404d6715c511ca9b5b0f4a9077",
+      "license": "CC0",
+      "license_url": "https://polyhaven.com/license",
+      "cache_file": "evidence\\foliage-source-cache-0.1.12\\fir_tree_01_bark_diff_1k.jpg"
+    },
+    {
+      "asset": "fir_tree_01",
+      "channel": "bark_nor_gl",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fir_tree_01/fir_tree_01_bark_nor_gl_1k.png",
+      "asset_page": "https://polyhaven.com/a/fir_tree_01",
+      "metadata_url": "https://api.polyhaven.com/files/fir_tree_01",
+      "bytes": 5778805,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "md5": "2210cba4d4f7474a3e195c81f3b47093",
+      "sha256": "b889e7080d6efb0592f83e64cc5a5afa5fb7787b4b7d1ae13a65602689e793e8",
+      "license": "CC0",
+      "license_url": "https://polyhaven.com/license",
+      "cache_file": "evidence\\foliage-source-cache-0.1.12\\fir_tree_01_bark_nor_gl_1k.png"
+    },
+    {
+      "asset": "fir_tree_01",
+      "channel": "bark_arm",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_tree_01/fir_tree_01_bark_arm_1k.jpg",
+      "asset_page": "https://polyhaven.com/a/fir_tree_01",
+      "metadata_url": "https://api.polyhaven.com/files/fir_tree_01",
+      "bytes": 789264,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "md5": "4e48a7fa876a1ad47401fe86277a4373",
+      "sha256": "95d4e9e62cd309fbc38a175e2306379c76c062425b09c0fb72c5b7356a719123",
+      "license": "CC0",
+      "license_url": "https://polyhaven.com/license",
+      "cache_file": "evidence\\foliage-source-cache-0.1.12\\fir_tree_01_bark_arm_1k.jpg"
+    },
+    {
+      "asset": "grass_medium_02",
+      "channel": "diff",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_diff_1k.jpg",
+      "asset_page": "https://polyhaven.com/a/grass_medium_02",
+      "metadata_url": "https://api.polyhaven.com/files/grass_medium_02",
+      "bytes": 161235,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "md5": "4bb5230e09358d60dd767331685b2d36",
+      "sha256": "91ae99005b449011aceb207a68a937258fd9bfd66ff367d344c50398b1df389c",
+      "license": "CC0",
+      "license_url": "https://polyhaven.com/license",
+      "cache_file": "evidence\\foliage-source-cache-0.1.12\\grass_medium_02_diff_1k.jpg"
+    },
+    {
+      "asset": "grass_medium_02",
+      "channel": "alpha",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/grass_medium_02/grass_medium_02_alpha_1k.png",
+      "asset_page": "https://polyhaven.com/a/grass_medium_02",
+      "metadata_url": "https://api.polyhaven.com/files/grass_medium_02",
+      "bytes": 110617,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "md5": "b231cd6a1b5eb7ae21e7c2e626f8318c",
+      "sha256": "15976877b3dbd22cd496a9549f1eb7d86710846a3631fb87eedbf046519e339f",
+      "license": "CC0",
+      "license_url": "https://polyhaven.com/license",
+      "cache_file": "evidence\\foliage-source-cache-0.1.12\\grass_medium_02_alpha_1k.png"
+    },
+    {
+      "asset": "grass_medium_02",
+      "channel": "nor_gl",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/grass_medium_02/grass_medium_02_nor_gl_1k.png",
+      "asset_page": "https://polyhaven.com/a/grass_medium_02",
+      "metadata_url": "https://api.polyhaven.com/files/grass_medium_02",
+      "bytes": 625476,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "md5": "f135bfb74a1af3c4e1ace04bae565d88",
+      "sha256": "14e3cc483b803e43efdbda306cb02254d1ada0ad991cea3296799d8e1d42675f",
+      "license": "CC0",
+      "license_url": "https://polyhaven.com/license",
+      "cache_file": "evidence\\foliage-source-cache-0.1.12\\grass_medium_02_nor_gl_1k.png"
+    },
+    {
+      "asset": "grass_medium_02",
+      "channel": "arm",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_arm_1k.jpg",
+      "asset_page": "https://polyhaven.com/a/grass_medium_02",
+      "metadata_url": "https://api.polyhaven.com/files/grass_medium_02",
+      "bytes": 241181,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "md5": "2b7a7e6f8b71fd2da62cf172d4784bbb",
+      "sha256": "f0d57bfd95bff7710526b49d47cf2326ee3796e425639d53b983d1472480b57d",
+      "license": "CC0",
+      "license_url": "https://polyhaven.com/license",
+      "cache_file": "evidence\\foliage-source-cache-0.1.12\\grass_medium_02_arm_1k.jpg"
+    },
+    {
+      "asset": "grass_medium_02",
+      "channel": "dry_diff",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_dry_diff_1k.jpg",
+      "asset_page": "https://polyhaven.com/a/grass_medium_02",
+      "metadata_url": "https://api.polyhaven.com/files/grass_medium_02",
+      "bytes": 157463,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "md5": "c75d7c4c3e5e1cee70a0fea1b4b656ae",
+      "sha256": "87cbc98dc75d06d11de1eb169e24c98b5ab63b2a6eba94f22e017bf7a0480b62",
+      "license": "CC0",
+      "license_url": "https://polyhaven.com/license",
+      "cache_file": "evidence\\foliage-source-cache-0.1.12\\grass_medium_02_dry_diff_1k.jpg"
+    }
+  ],
+  "derivatives": [
+    {
+      "path": "res://assets/environment/foliage/bark_albedo.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "sha256": "58c9938ad2fa44b574910851453d7d18d159cf3a654f8bd705e1b1d18e7ce39b",
+      "bytes": 1631462
+    },
+    {
+      "path": "res://assets/environment/foliage/bark_normal_roughness.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "sha256": "00d526119eed18d0d6e39f2ab8daedb836b883dd316414d4a96827f517998ee9",
+      "bytes": 2714073
+    },
+    {
+      "path": "res://assets/environment/foliage/fir_albedo.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "sha256": "011bb90440268b1e4cfc7ecbea9e3058bff440453310736c023d865bf5abc1e3",
+      "bytes": 1078542
+    },
+    {
+      "path": "res://assets/environment/foliage/fir_normal_roughness.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "sha256": "177a8257efc4b298d5a02983c644ce33304f0c4a994aafe51219a05c86418478",
+      "bytes": 1105349
+    },
+    {
+      "path": "res://assets/environment/foliage/grass_albedo.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "sha256": "9bc3aed32eff09b9bdf44fe72807f6f38441c7f6f5057d276244e45b49006642",
+      "bytes": 315445
+    },
+    {
+      "path": "res://assets/environment/foliage/grass_dry_albedo.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "sha256": "236d50f51f48453130a3e9494568a5bade17fa0e97b9c1a75bca233efe06f0e0",
+      "bytes": 281345
+    },
+    {
+      "path": "res://assets/environment/foliage/grass_normal_roughness.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "sha256": "6fef97c39e2fb3a8b19d425de425d0f91abfa0ae89ae47c3662f1654eebf5ac0",
+      "bytes": 421193
+    }
+  ],
+  "source_download_bytes": 11615830,
+  "estimated_uncompressed_gpu_bytes_with_full_mips": 39146837
+}

@@ -1,0 +1,36 @@
+{
+  "asset": "inventory_items.png",
+  "source_kind": "AI-generated original inventory illustration atlas",
+  "generator": "OpenAI built-in image_gen",
+  "generated_for": "Haven Expedition 0.1.12",
+  "date": "2026-11-30",
+  "transparent_background": true,
+  "dimensions": [
+    1983,
+    793
+  ],
+  "grid": {
+    "columns": 5,
+    "rows": 2,
+    "order": [
+      "food",
+      "kit",
+      "fuel",
+      "metal",
+      "mechanical",
+      "electrical",
+      "boards",
+      "winch",
+      "hoist",
+      "machine"
+    ]
+  },
+  "original_file": "game/assets/ui/inventory_items.png",
+  "prompt": "Create a production-ready original PC cold-wilderness survival game inventory ITEM ATLAS on a completely TRANSPARENT background. Wide landscape composition, EXACTLY FIVE EQUAL COLUMNS and TWO EQUAL ROWS, precisely regular 5x2 invisible grid, ten separate centered isolated objects, one grouped item in each cell. Every object completely inside its cell with generous empty padding, no object crosses a cell boundary, no outlines or borders or visible grid or labels. Crisp detailed semi-realistic hand-painted game object rendering, authentic tactile weathered canvas, painted steel, rubber and timber, coherent soft upper-left studio lighting and consistent three-quarter perspective; readable silhouettes at small sizes, premium professionally authored survival-game art. No environment, floor, cast shadows outside objects, no text, no numbers, no logos, no UI. Row 1 LEFT TO RIGHT: 1 a single combined survival ration item consisting of an ochre sealed food pouch nestled with a compact worn metal water flask, 2 an open olive canvas emergency tool roll with believable spanners screwdriver pliers and binding strap, 3 one weathered olive steel fuel jerrycan with cap and integrated handle, 4 a compact bundle of assorted scrap steel plates and short metal sections tied with wire, 5 a small coherent cluster of toothed gears bearings and a short shaft representing mechanical parts. Row 2 LEFT TO RIGHT: 6 an orderly coil of copper electrical cable alongside a small relay and connectors, 7 a tied bundle of short weathered timber planks with clearly visible end grain, 8 one substantial wound steel wire cable drum with circular flanges, 9 one compact portable electric hoist with motor housing cable and hanging hook, 10 a compact recoverable industrial benchtop lathe with two short support feet and recognizable headstock chuck bed and handwheels. Distinguish wire cable drum from motorized hoist clearly. All ten objects similarly large within square-ish cells; tall jerrycan and wider lathe should fit their own cells. No firearms, no medical crosses, no magic or fantasy items. Transparent alpha background is essential. This is usable game texture asset art, NOT an inventory screenshot or concept board.",
+  "notes": [
+    "Generated image is presentation only; item quantities, capacity and mechanics remain owned by the game model.",
+    "Not a third-party CC0 asset. No existing game's art was copied.",
+    "Concept board in art/reference is not shipped as gameplay and does not represent final gameplay quality."
+  ],
+  "sha256": "fcee7c653da304422230bf472c5bb677bfe2f388ee1d6e7e88e6c4a72de4fc9b"
+}

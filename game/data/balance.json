@@ -1,0 +1,304 @@
+{
+  "schema_version": 1,
+  "design_version": "0.1",
+  "status": "prototype_v0.2_pending_playtest",
+  "prototype_decisions": {
+    "post_cost": { "P": 1 },
+    "vehicle_full_repair_cost": { "S": 2, "M": 1, "E": 1 },
+    "rest_seconds": 300,
+    "rest_energy_restore": 40,
+    "rest_health_restore": 20,
+    "cargo_pack_reserve_kg": 3,
+    "food_water_inventory": "unified_base_and_vehicle",
+    "notes": "原型新增立柱、整车维修与休息数值；尚未经游玩平衡。装载与步行时间由场景真实推进，核心collect/recovery_run只原子结算。"
+  },
+  "time_basis": "active_real_minutes",
+  "base_heating": {
+    "initial_minutes": 120,
+    "capacity_minutes": 120,
+    "refill_minutes": 30,
+    "refill_cost": { "P": 1 },
+    "warmth_gain_per_minute": 25,
+    "shelter_blocks_cold": true
+  },
+  "resources": {
+    "S": {
+      "name": "废金属",
+      "kg": 1
+    },
+    "M": {
+      "name": "机械件",
+      "kg": 1.5
+    },
+    "E": {
+      "name": "电气件",
+      "kg": 0.5
+    },
+    "P": {
+      "name": "建材包",
+      "kg": 2
+    },
+    "F": {
+      "name": "燃料点",
+      "kg": 0.25
+    }
+  },
+  "start": {
+    "materials": {
+      "S": 6,
+      "M": 1,
+      "E": 1,
+      "P": 4
+    },
+    "vehicle_fuel": 60,
+    "base_fuel": 40,
+    "repair_kits": 2,
+    "base_food_water_bundles": 2
+  },
+  "vehicle": {
+    "tank_capacity": 80,
+    "cargo_capacity_base_kg": 120,
+    "cargo_capacity_g2_kg": 160,
+    "g2_single_lift_limit_kg": 180,
+    "expedition_pack_kg": 3,
+    "work_fuel_per_minute": 2,
+    "extra_heated_idle_fuel_per_minute": 1,
+    "g3_driving_multiplier": 0.85,
+    "deployment_seconds": 1.5,
+    "deployment_fuel_cost": 0
+  },
+  "expedition_pack": {
+    "hand_tools_kg": 1,
+    "repair_kits": {
+      "count": 2,
+      "kg_each": 0.5
+    },
+    "food_water_bundle_kg": 1
+  },
+  "recipes": {
+    "G1": {
+      "cost": {
+        "S": 8,
+        "M": 2,
+        "E": 1,
+        "P": 0
+      },
+      "unique": "winch_drum"
+    },
+    "example_shed": {
+      "cost": {
+        "S": 5,
+        "M": 0,
+        "E": 0,
+        "P": 16
+      },
+      "optional": true
+    },
+    "G2": {
+      "cost": {
+        "S": 12,
+        "M": 4,
+        "E": 2,
+        "P": 0
+      },
+      "unique": "electric_hoist"
+    },
+    "workshop": {
+      "cost": {
+        "S": 8,
+        "M": 2,
+        "E": 2,
+        "P": 0
+      },
+      "unique": "machine"
+    },
+    "G3": {
+      "cost": {
+        "S": 10,
+        "M": 3,
+        "E": 3,
+        "P": 0
+      },
+      "requires": "workshop"
+    },
+    "repair_kit": {
+      "cost": {
+        "S": 2,
+        "M": 1,
+        "E": 0,
+        "P": 0
+      },
+      "requires": "starting_workbench"
+    }
+  },
+  "shed_parts": {
+    "floor": {
+      "count": 4,
+      "cost": {
+        "S": 1,
+        "P": 1
+      }
+    },
+    "wall": {
+      "count": 7,
+      "cost": {
+        "S": 0,
+        "P": 1
+      }
+    },
+    "door": {
+      "count": 1,
+      "cost": {
+        "S": 1,
+        "P": 1
+      }
+    },
+    "roof": {
+      "count": 4,
+      "cost": {
+        "S": 0,
+        "P": 1
+      }
+    }
+  },
+  "outings": [
+    {
+      "id": "A",
+      "place": "近镇仓库",
+      "reward": {
+        "S": 14,
+        "M": 3,
+        "E": 2,
+        "P": 12,
+        "F": 20
+      },
+      "unique": {
+        "id": "winch_drum",
+        "kg": 8
+      },
+      "departure_fuel": 60,
+      "drive_minutes": 3,
+      "drive_rate": 4,
+      "work_minutes": 3,
+      "cargo_capacity_kg": 120,
+      "post_crafts": [
+        "G1",
+        "example_shed"
+      ]
+    },
+    {
+      "id": "B",
+      "place": "山坡维修站",
+      "reward": {
+        "S": 14,
+        "M": 4,
+        "E": 2,
+        "P": 10,
+        "F": 20
+      },
+      "unique": {
+        "id": "electric_hoist",
+        "kg": 18
+      },
+      "departure_fuel": 60,
+      "drive_minutes": 4,
+      "drive_rate": 5,
+      "work_minutes": 4,
+      "cargo_capacity_kg": 120,
+      "post_crafts": [
+        "G2"
+      ]
+    },
+    {
+      "id": "C",
+      "place": "旧工业场",
+      "reward": {
+        "S": 18,
+        "M": 5,
+        "E": 4,
+        "P": 8,
+        "F": 30
+      },
+      "unique": {
+        "id": "machine",
+        "kg": 90
+      },
+      "departure_fuel": 65,
+      "drive_minutes": 5,
+      "drive_rate": 6,
+      "work_minutes": 5,
+      "cargo_capacity_kg": 160,
+      "post_crafts": [
+        "workshop",
+        "G3"
+      ]
+    }
+  ],
+  "risk_scenario": {
+    "drive_time_multiplier": 1.25,
+    "extra_work_minutes_each": 2
+  },
+  "alternate_c_without_g2": {
+    "cargo_capacity_kg": 120,
+    "cargo": {
+      "S": 18,
+      "M": 5,
+      "E": 3,
+      "P": 0,
+      "F": 0
+    },
+    "machine_kg": 90,
+    "expedition_pack_kg": 3,
+    "manual_loading_extra_minutes": 3,
+    "extra_heated_idle_minutes": 3
+  },
+  "recovery_route": {
+    "requires_vehicle": false,
+    "active_minutes": 6,
+    "walking_capacity_kg": 20,
+    "reward": {
+      "S": 4,
+      "M": 1,
+      "E": 1,
+      "P": 2,
+      "F": 12
+    },
+    "repeatable": true,
+    "unique_items": false,
+    "food_water_bundles": 1,
+    "food_water_bundle_kg": 1
+  },
+  "survival": {
+    "max_stat": 100,
+    "food_loss_per_active_minute": 0.5,
+    "water_loss_per_active_minute": 0.8,
+    "fatigue_loss_per_outdoor_minute": 0.6,
+    "warmth_loss_per_exposed_normal_minute": 4,
+    "warmth_loss_per_exposed_severe_minute": 10,
+    "warmth_gain_per_heated_minute": 10,
+    "cold_warning_at": 50,
+    "cold_danger_at": 20,
+    "hp_loss_per_minute_at_zero_warmth": 2,
+    "food_water_bundle_restore_each": 30,
+    "warm_base_gain_per_minute": 25
+  },
+  "session": {
+    "opening_minutes": 3,
+    "outing_minutes_min": [
+      10,
+      10,
+      12
+    ],
+    "outing_minutes_max": [
+      12,
+      13,
+      15
+    ],
+    "return_minutes": [
+      5,
+      4,
+      5
+    ],
+    "starting_heater_supply_minutes": 120
+  }
+}

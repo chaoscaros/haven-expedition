@@ -1,0 +1,24 @@
+{
+  "revision": "0.1.18",
+  "original": true,
+  "source": "fixture_meshes.gd",
+  "provenance": "Original analytic rounded-box geometry generated once and cached in Godot. No external mesh or image input. Hearth reuses the project's existing licensed rock PBR material.",
+  "stove": {
+    "size_m": [0.92, 1.1, 0.75],
+    "bevel_radius_m": 0.022,
+    "triangles": 588,
+    "surfaces": 1
+  },
+  "hearth": {
+    "size_m": [1.7, 0.16, 1.5],
+    "bevel_radius_m": 0.028,
+    "triangles": 588,
+    "surfaces": 1
+  },
+  "replaced_triangles": 24,
+  "added_triangles": 1152,
+  "additional_color_surfaces_upper_bound": 2,
+  "new_lights": 0,
+  "new_collision_objects": 0,
+  "notes": "Root integrates the two wrappers before world material batching. Original collider shapes and transforms remain. Door, fire opening, chimney and kettle are separate unchanged geometry. No Blender import or frame callback is needed."
+}

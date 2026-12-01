@@ -1,0 +1,94 @@
+{
+  "revision": "0.1.16",
+  "original": true,
+  "provenance": "Original procedural project geometry and fabric shader; no external meshes or fonts. Timber reuses the project licensed wood PBR; the separate original generated botanical illustration is documented in botanical_sources.json.",
+  "coordinates": "HearthHouse-local metres; Godot Y up",
+  "triangles": 16708,
+  "surfaces": 9,
+  "materials": 9,
+  "bytes": 773184,
+  "sha256": "e6a0a28e3ed6d529cd5d65df8a04b521b3607b1a5bad49f1b713ed4336861d7e",
+  "region_bounds": {
+    "stove": {
+      "min": [
+        -3.9739999771118164,
+        0.17999999225139618,
+        1.6150000095367432
+      ],
+      "max": [
+        -3.0260000228881836,
+        1.6388238668441772,
+        2.4820001125335693
+      ]
+    },
+    "bed": {
+      "min": [
+        -4.603000164031982,
+        0.0624999962747097,
+        -3.163412570953369
+      ],
+      "max": [
+        -2.197000026702881,
+        1.0800000429153442,
+        -1.6365872621536255
+      ]
+    },
+    "shelf": {
+      "min": [
+        3.3919999599456787,
+        1.0399999618530273,
+        -3.052065372467041
+      ],
+      "max": [
+        4.8033366203308105,
+        2.2350001335144043,
+        -2.424999952316284
+      ]
+    },
+    "picture": {
+      "min": [
+        1.0740000009536743,
+        1.5320000648498535,
+        -3.825000047683716
+      ],
+      "max": [
+        1.8259999752044678,
+        2.568000078201294,
+        -3.7664999961853027
+      ]
+    },
+    "desk": {
+      "min": [
+        1.5299999713897705,
+        1.0019999742507935,
+        -2.7900002002716064
+      ],
+      "max": [
+        3.189000129699707,
+        1.3539999723434448,
+        -2.085848331451416
+      ]
+    }
+  },
+  "collision_shapes": 0,
+  "lights": 0,
+  "replaces_visual_only": [
+    "old canvas mattress",
+    "old white pillow"
+  ],
+  "botanical_plate": {
+    "file": "botanical_plate.png",
+    "source": "botanical_sources.json",
+    "display_size_m": [
+      0.62,
+      0.93
+    ],
+    "position": [
+      1.45,
+      2.05,
+      -3.803
+    ],
+    "notes": "Original generated illustration supplied separately by main task; image is not modified by this generator."
+  },
+  "notes": "Existing bed base/collider, stove/body/collider/fire/chimney, table and shelf remain. Bed-frame dressing stays against the solid existing base; no false open walkable space. Shelf supplies stand on existing boards. Stove details use <=0.11m front skin; no scene logic or added lights."
+}

@@ -1,0 +1,17 @@
+{
+  "provider": "Poly Haven",
+  "asset": "Kloppenheim 01 (Pure Sky)",
+  "authors": [
+    "Greg Zaal",
+    "Jarod Guest"
+  ],
+  "asset_page": "https://polyhaven.com/a/kloppenheim_01_puresky",
+  "metadata_url": "https://api.polyhaven.com/files/kloppenheim_01_puresky",
+  "license": "CC0",
+  "license_url": "https://polyhaven.com/license",
+  "source_url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloppenheim_01_puresky_2k.hdr",
+  "bytes": 3187954,
+  "source_md5": "6b67f5415b20db8649d68e238a376a8c",
+  "sha256": "93CA2257AB8E20F71C1AE4680B015E6748AF27C909BD3228FB7CD0FDD369611E",
+  "processing": "Unmodified source HDR; sky shader uses photographic panorama and weather tint. No background buildings or terrain image."
+}

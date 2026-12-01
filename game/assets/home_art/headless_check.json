@@ -1,0 +1,14 @@
+{
+	"checks": 51,
+	"collision_shapes": 0,
+	"color_draw_call_upper_bound": 15,
+	"failures": [],
+	"labels": 2,
+	"lights": 0,
+	"mesh_instances": 13,
+	"mesh_surfaces": 13,
+	"scope": "Imported geometry, material isolation, collision retention and authored budgets; not native GPU/rendering acceptance",
+	"sun_shadow_casters": 2,
+	"triangles": 18808,
+	"two_split_sun_draw_call_upper_bound": 19
+}

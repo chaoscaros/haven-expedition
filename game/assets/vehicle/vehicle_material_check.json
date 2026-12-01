@@ -1,0 +1,44 @@
+{
+	"geometry": {
+		"after_rigid_batching": {
+			"meshes": 55,
+			"surfaces": 55,
+			"triangles": 41172
+		},
+		"before_rigid_batching": {
+			"meshes": 86,
+			"surfaces": 86,
+			"triangles": 41172
+		}
+	},
+	"glass_extra_depth_prepass_surfaces": 1,
+	"gpu_render_tested": false,
+	"headless_checks": "passed",
+	"headlights": 2,
+	"light_inventory": [
+		{
+			"casts_shadow": false,
+			"name": "WorkshopLamp",
+			"type": "OmniLight3D"
+		},
+		{
+			"casts_shadow": true,
+			"name": "HeadlightLeft",
+			"type": "SpotLight3D"
+		},
+		{
+			"casts_shadow": false,
+			"name": "HeadlightRight",
+			"type": "SpotLight3D"
+		}
+	],
+	"lights": 3,
+	"notes": "Geometry totals include every upgrade and do not include shadow passes/culling. Lights are actual instantiated nodes: two spot headlights and one omni workshop lamp. Actual Compatibility shader compilation and screenshots remain the main-agent visual acceptance.",
+	"shadow_casting_lights": 1,
+	"texture_size": [
+		512,
+		512
+	],
+	"total_lights": 3,
+	"workshop_lights": 1
+}

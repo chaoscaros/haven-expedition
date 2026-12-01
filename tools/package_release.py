@@ -1,0 +1,72 @@
+"""Package the portable Windows build with UTF-8 entry names and verify CRCs."""
+from pathlib import Path
+import hashlib
+import json
+import zipfile
+
+root = Path(__file__).resolve().parents[1]
+output = root / "dist" / "归途-可玩原型-0.1.18-Windows.zip"
+
+def validate_cmd_bytes(name: str, data: bytes) -> None:
+    """cmd.exe requires the tested Windows line endings, including inside ZIPs."""
+    data.decode("utf-8")
+    if data.startswith(b"\xef\xbb\xbf") or b"\n" in data.replace(b"\r\n", b"") or not data.endswith(b"\r\n"):
+        raise ValueError(f"Invalid Windows CMD encoding or line endings: {name}")
+
+source_manifests = [
+    "game/assets/textures/polyhaven/sources.json",
+    "game/assets/environment/foliage_sources.json",
+    "game/assets/environment/forest/forest_sources.json",
+    "game/assets/environment/ground_art_sources.json",
+    "game/assets/environment/sky/sources.json",
+    "game/assets/ui/sources.json",
+    "game/assets/home_art/manifest.json",
+    "game/assets/cabin_interior/manifest.json",
+    "game/assets/cabin_interior/botanical_sources.json",
+    "game/assets/cabin_interior/fixture_manifest.json",
+    "game/assets/vehicle/asset_manifest.json",
+]
+asset_sources = {
+    "project": "Haven Expedition 0.1.18",
+    "sources": [{"manifest": name, "details": json.loads((root / name).read_text(encoding="utf-8-sig"))}
+                for name in source_manifests],
+}
+(root / "build/ASSET_SOURCES.json").write_text(json.dumps(asset_sources, ensure_ascii=False, indent=2), encoding="utf-8")
+entries = [
+    "build/HavenExpedition.exe",
+    "build/HavenExpedition.pck",
+    "build/LICENSES.txt",
+    "build/ASSET_SOURCES.json",
+    "开始游戏.cmd",
+    "远程预览（90秒自动关闭）.cmd",
+    "tools/remote_preview.ps1",
+    "快速开始.txt",
+]
+output.parent.mkdir(exist_ok=True)
+(root / "evidence").mkdir(exist_ok=True)
+for name in entries:
+    if name.endswith(".cmd"):
+        validate_cmd_bytes(name, (root / name).read_bytes())
+with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+    for name in entries:
+        archive.write(root / name, arcname=name)
+with zipfile.ZipFile(output) as archive:
+    assert archive.namelist() == entries, "Entry names must preserve Chinese Unicode"
+    assert archive.testzip() is None, "Archive CRC validation failed"
+    for name in entries:
+        if name.endswith(".cmd"):
+            validate_cmd_bytes(name, archive.read(name))
+manifest = {
+    "package": output.name,
+    "bytes": output.stat().st_size,
+    "sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
+    "entries": entries,
+    "crc_check": "passed",
+    "filename_unicode_check": "passed",
+    "windows_cmd_encoding_check": "passed",
+    "includes_player_save": False,
+}
+(root / "evidence" / "package.json").write_text(
+    json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+)
+print(json.dumps(manifest, ensure_ascii=True))

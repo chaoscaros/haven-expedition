@@ -1,0 +1,24 @@
+{
+  "provider": "Poly Haven",
+  "asset": "forest_ground_04",
+  "license": "CC0",
+  "asset_page": "https://polyhaven.com/a/forest_ground_04",
+  "license_url": "https://polyhaven.com/license",
+  "processing": "Existing 1K OpenGL normal RGB plus roughness alpha; no visual painting or new source acquisition.",
+  "sources": [
+    {
+      "path": "res://assets/textures/polyhaven/forest_ground_04/normal.jpg",
+      "sha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151"
+    },
+    {
+      "path": "res://assets/textures/polyhaven/forest_ground_04/roughness.jpg",
+      "sha256": "89d4d50395eb92824a64132c4bc8a5a09009071e0b325ab66dc3104c7a3090ed"
+    }
+  ],
+  "output": {
+    "path": "res://assets/environment/forest_normal_roughness.png",
+    "sha256": "c95bd15c2233a03256065184e3206470585989de11325e69527648349f3895c6",
+    "width": 1024,
+    "height": 1024
+  }
+}

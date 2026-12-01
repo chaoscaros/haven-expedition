@@ -1,0 +1,19 @@
+{
+  "purpose": "Cabin wall decoration, mapped to a framed 2:3 plane",
+  "provenance": "Generated for this project with the built-in OpenAI image_gen tool; original decorative art, not a botanical identification guide or world navigation map.",
+  "sha256": "ae91505fa3c21ac5db031b03c8b75984eda3f6483b018d6841132a51748cb4bc",
+  "prompt": "Create one original production-ready bitmap asset for a cold-wilderness survival game's cabin wall, NOT a scene or screenshot. A single vintage botanical field-study plate filling the entire image, portrait 2:3 aspect. Straight-on flat orthographic scan of warm ivory cotton paper with subtle fibers, very restrained aged edges. Large exquisitely hand-painted evergreen fir branch with individual deep green needles and two beautifully shaded brown cones arranged in upper two-thirds; smaller mountain fern frond and dried ochre woodland leaves in lower third, careful natural-history watercolor and fine graphite observation marks. Beautiful collector-quality scientific illustration, muted evergreen, sage, cinnamon, graphite and parchment palette. Small faint ink rules and tiny numbered callouts may be abstract dots only. No readable lettering, no words, no logo, no signature, no border frame, no wall, no perspective, no cast shadows, no extra object outside the sheet, no UI. Detail must remain attractive at smaller size. This image will be mapped directly to a framed paper plane inside a 3D cabin. Full bleed paper sheet, deliberate negative space between specimens.",
+  "generated_date": "2026-11-30",
+  "dimensions": [
+    1024,
+    1536
+  ],
+  "editing": "None; copied original generated PNG",
+  "asset": "botanical_plate.png",
+  "source_file": "game/assets/cabin_interior/botanical_plate.png",
+  "godot_import": {
+    "source_pixels_edited": false,
+    "mipmaps": true,
+    "compression": "VRAM block compression"
+  }
+}

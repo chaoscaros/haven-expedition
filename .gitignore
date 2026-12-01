@@ -1,0 +1,39 @@
+# Godot 导入缓存；保留素材旁的 .import 设置和 .uid 标识
+**/.godot/
+
+# 玩家进度、日志、截图批次、原始下载和本机历史备份
+/saves/
+/logs/
+/evidence/
+/dist/
+/tools/test-fixtures/
+*.log
+*.pid
+*.descendant-pid
+
+# 导出程序不进入源码仓库；许可清单供重新打包使用
+/build/*
+!/build/LICENSES.txt
+
+# Python 与编辑器临时文件
+__pycache__/
+*.py[cod]
+.venv/
+.vs/
+.vscode/
+.idea/
+*.tmp
+*.bak
+*.blend1
+Thumbs.db
+.DS_Store
+
+# 本地凭据与导出密钥
+.env
+.env.*
+!.env.example
+export_credentials.cfg
+*.pem
+*.key
+*.pfx
+*.p12
