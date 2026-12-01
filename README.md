@@ -4,6 +4,12 @@
 
 **当前版本：0.1.18，可玩原型，仍在开发。** 画面、场景细节和内容量尚未达到成熟商业游戏水平。
 
+## 下载直接游玩
+
+**[下载 Windows 64 位便携包](https://github.com/chaoscaros/haven-expedition/releases/download/v0.1.18/GuiTu-0.1.18-Windows-x64.zip)** · [版本说明与文件校验](https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.18)
+
+完整解压后，双击 **`开始游戏.cmd`**。便携版不需要安装 Godot 或 Blender。远程访问可使用包内的 **`远程预览（90秒自动关闭）.cmd`**。
+
 ## 已实现内容
 
 - 生存状态：生命、体温、食物、饮水、体力，以及随时间变化的寒冷与风雪。
