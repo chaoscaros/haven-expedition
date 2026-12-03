@@ -11,14 +11,15 @@
   "active_task_id": "G28-10",
   "next_action": {
     "task_id": "G28-10",
-    "instruction": "0.1.28本地便携包已完成；优先接收试玩反馈。后续推进车厢自由摆放/旋转、独立容器与设备用途，保留无车开局和旧档兼容，不自动恢复美术工作。先读CURRENT、0.1.28版本说明及车厢设计。"
+    "instruction": "0.1.28源码和Windows便携包已在GitHub发布；优先接收试玩反馈。后续推进车厢自由摆放/旋转、独立容器与设备用途，保留无车开局和旧档兼容，不自动恢复美术工作。先读CURRENT、0.1.28版本说明及车厢设计。"
   },
   "last_checkpoint": {
-    "summary": "0.1.28本地迭代已完成：徒步取得主车、首次运输和现场首厢回收；241生产文件冻结，原生和独立便携包验证完成。历史0.1.2对照4项失败单独保留归因；未声称真人节奏、美术或性能已验收。",
+    "summary": "0.1.28本地迭代已完成：徒步取得主车、首次运输和现场首厢回收；241生产文件冻结，原生和独立便携包验证完成。历史0.1.2对照4项失败单独保留归因；未声称真人节奏、美术或性能已验收。 本次另完成中文源码提交、origin/main推送、v0.1.28 Release与便携包公开下载SHA256核对；游戏生产文件保持不变。",
     "validation": [
       "evidence/G28-final-verification.json",
       "evidence/g28-final-tests.json",
-      "evidence/portable-v0128-final-runtime.json"
+      "evidence/portable-v0128-final-runtime.json",
+      "docs/releases/0.1.28-发布记录.md"
     ],
     "resume_files": [
       "AGENTS.md",
@@ -450,10 +451,19 @@
     "package": "dist/归途-可玩原型-0.1.28-Windows.zip",
     "bytes": 88625279,
     "sha256": "ec14ee882bf1d6acdcdaa6e8696fbf8b1abccdb0910f8c9ea4cbdcbab552d48d",
-    "git_commit_this_round": false,
-    "git_push_this_round": false,
-    "release_published_this_round": false,
-    "previous_package_preserved": "dist/归途-可玩原型-0.1.27-Windows.zip"
+    "git_commit_this_round": true,
+    "git_push_this_round": true,
+    "release_published_this_round": true,
+    "previous_package_preserved": "dist/归途-可玩原型-0.1.27-Windows.zip",
+    "source_commit": "c47f970b86d30c139933b9de78edaef07f1bc5ac",
+    "tag": "v0.1.28",
+    "release_url": "https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.28",
+    "release_id": 467200658,
+    "published_at_utc": "2026-12-03T03:11:44Z",
+    "github_asset": "GuiTu-0.1.28-Windows-x64.zip",
+    "download_url": "https://github.com/chaoscaros/haven-expedition/releases/download/v0.1.28/GuiTu-0.1.28-Windows-x64.zip",
+    "anonymous_download_sha256_verified": true,
+    "publication_record": "docs/releases/0.1.28-发布记录.md"
   },
   "task_status_values": [
     "todo",

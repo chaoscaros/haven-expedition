@@ -2,7 +2,7 @@
 
 使用 **Godot 4.7.2** 制作的 Windows 单人生存探索原型。固定养护站是安全基地；从徒步寻找补给开始，修好废弃工程车，再外出运输、回收设备，逐步组成前后拼接的多层车组。
 
-**当前可玩版：0.1.28，徒步开局与现场取得车辆。** 源码、Windows导出、原生默认入口和独立便携包已验证，证据见[当前事实](docs/ai/CURRENT.md)。本次发布准备中的在线状态以[0.1.28发布页](https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.28)为准。
+**当前可玩版：0.1.28，徒步开局与现场取得车辆。** 源码、Windows导出、原生默认入口和独立便携包已验证，证据见[当前事实](docs/ai/CURRENT.md)。已推送完整源码并发布[0.1.28 Windows便携版](https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.28)，公开下载文件的SHA256已核对一致。
 
 **AI 接续入口：[AGENTS.md](AGENTS.md)**。玩法变化见[0.1.28说明](docs/releases/0.1.28.md)，唯一任务进度见[STATE.json](docs/ai/STATE.json)。美术依用户要求暂缓，不等于已达到参考游戏的画面水平。
 

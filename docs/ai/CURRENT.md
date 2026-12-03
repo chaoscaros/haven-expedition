@@ -2,7 +2,7 @@
 
 日期：2026-12-02，America/New_York。根目录 `D:/project/temp/haven-expedition`。先读[项目入口](../../AGENTS.md)与[唯一任务状态](STATE.json)。
 
-Windows原生Godot 4.7.2 Compatibility。当前源码、导出和本地便携包均为 **0.1.28**。包 `dist/归途-可玩原型-0.1.28-Windows.zip`，88,625,279字节，SHA256 `ec14ee882bf1d6acdcdaa6e8696fbf8b1abccdb0910f8c9ea4cbdcbab552d48d`。完整解压双击开始游戏.cmd，不需要开发工具。旧0.1.27包保留。用户已授权推送本版源码并发布GitHub Release；正在准备v0.1.28，尚未将准备状态视为发布成功。
+Windows原生Godot 4.7.2 Compatibility。当前源码、导出和本地便携包均为 **0.1.28**。包 `dist/归途-可玩原型-0.1.28-Windows.zip`，88,625,279字节，SHA256 `ec14ee882bf1d6acdcdaa6e8696fbf8b1abccdb0910f8c9ea4cbdcbab552d48d`。完整解压双击开始游戏.cmd，不需要开发工具。旧0.1.27包保留。源码已推送origin/main，版本标签v0.1.28对应`c47f970b86d30c139933b9de78edaef07f1bc5ac`；[GitHub Release](https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.28)已公开发布。在线附件`GuiTu-0.1.28-Windows-x64.zip`与本地中文名包字节相同，已匿名实际下载并核对大小和SHA256。发布回执见[发布记录](../releases/0.1.28-发布记录.md)。
 
 ## 已实现的成长流程
 
@@ -28,4 +28,4 @@ Windows原生Godot 4.7.2 Compatibility。当前源码、导出和本地便携包
 
 Godot `D:/GameDevTools/Godot/4.7.2/Godot_v4.7.2-stable_win64_console.exe`，Blender `D:/GameDevTools/Blender/4.5.17/blender.exe`，Python `C:/Program Files/python/python.exe`。源备份 `evidence/g28-prechange/manifest.json`，测试/文档备份另见同级g28-prechange-tests/docs。正式档SHA `f4dbf52d71abddb77755968088ff0e3303ce0a3123a0be34db32ee2b69166099`，远程守护SHA `1db185161383068562b738a89a373164126f7ae4a67dda0c619f948b728762f5`；用户游玩可能改变存档，不能强制恢复旧哈希。
 
-保留当前大量未提交工作，禁止reset/clean。不得在输入桌面自动运行捕鼠游戏、SwitchDesktop或改守护方便截图。原生检查保留外部限时退出；本轮观察输入桌面Default前后不变，无AllowDisconnected。启动CMD保持UTF-8无BOM/CRLF。evidence/build/dist大多不随Git克隆，缺日志时如实重跑，不引用旧数字冒充本轮验证。
+本次累积源码与素材已提交；后续继续保护新增工作，禁止reset/clean。不得在输入桌面自动运行捕鼠游戏、SwitchDesktop或改守护方便截图。原生检查保留外部限时退出；本轮观察输入桌面Default前后不变，无AllowDisconnected。启动CMD保持UTF-8无BOM/CRLF。evidence/build/dist大多不随Git克隆，缺日志时如实重跑，不引用旧数字冒充本轮验证。
