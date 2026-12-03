@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Real scene and Viewport routing, with no native window or capture mock.
 var game
 var checks := 0
@@ -95,6 +97,7 @@ func first(text: String) -> void:
 func test_angles() -> void:
 	check(game.remote_look,"process defaults to remote mode")
 	game._on_action("new",null)
+	LegacyFixture.prepare_scene(game)
 	await settle()
 	check(Input.mouse_mode==Input.MOUSE_MODE_VISIBLE,"new game leaves pointer visible")
 	check(not game.hud.blocks_world_pointer(ANCHOR),"fixed first sample lies in world area")
@@ -228,6 +231,7 @@ func test_lifecycle() -> void:
 	check(game.sim.state.materials==resources and game.sim.state.sites==old.state.sites,"legacy load preserves inventory and ownership")
 	first("load resets first sample")
 	game._on_action("new",null)
+	LegacyFixture.prepare_scene(game)
 	await settle()
 	check(game.remote_look and Input.mouse_mode==Input.MOUSE_MODE_VISIBLE,"new journey retains safe process mode")
 	first("new journey cannot inherit old pointer reference")

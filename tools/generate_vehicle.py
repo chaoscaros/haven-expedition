@@ -1,12 +1,18 @@
 """Original compact expedition workshop. Run with Blender --background --python.
 Authoring coordinates are Godot: metres, Y up, forward -Z. No downloaded assets.
 """
-import bpy, math, os, json, sys, struct, hashlib
+import bpy, math, os, json, sys, struct, hashlib, argparse
 import numpy as np
 from mathutils import Vector, Matrix
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'game', 'assets', 'vehicle')
+parser=argparse.ArgumentParser()
+parser.add_argument('--output',default=os.path.join(ROOT,'evidence','vehicle-v0124-candidate-r1'))
+parser.add_argument('--preview',action='store_true')
+args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+OUT = os.path.abspath(args.output)
+if os.path.normcase(OUT)==os.path.normcase(os.path.join(ROOT,'game','assets','vehicle')):
+    raise RuntimeError('Generate a candidate, validate it, then publish explicitly; never overwrite the live vehicle.')
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
@@ -81,10 +87,30 @@ def profile(name,points,width,material,parent=None,bevel=.025):
     faces += [(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
     return mesh(name,verts,faces,material,parent,bevel)
 def panel(name,verts,material,parent=None):
-    # Thin double-sided surfaces exported as solid plates.
+    # A glass pane is a single two-sided surface. Solidify previously stacked
+    # two transparent layers and obscured the driver even at frontal angles.
     obj=mesh(name,verts,[tuple(range(len(verts)))],material,parent)
-    sol=obj.modifiers.new('Panel thickness','SOLIDIFY'); sol.thickness=.016
+    if material!=glass:
+        sol=obj.modifiers.new('Panel thickness','SOLIDIFY'); sol.thickness=.016
     return obj
+
+def seat_part(name,loc,size,material=seat,bevel=.025):
+    ob=box(name,loc,size,material,root,bevel)
+    for modifier in ob.modifiers:
+        if modifier.type=='BEVEL': modifier.segments=3
+    ob['seat_contract']=True
+    return ob
+
+def gauge(x,y,radius):
+    # All dial surfaces sit behind the original steering rim and hand volume.
+    cyl('InstrumentBezel',(x,y,-1.652),radius+.006,.010,edge,root,'Z',24)
+    cyl('InstrumentFace',(x,y,-1.644),radius,.006,rubber,root,'Z',24)
+    for tick in range(9):
+        a=math.radians(135-tick*270/8)
+        rr=radius*.83
+        length=.007 if tick%2==0 else .004
+        rod('InstrumentTick',(x-math.sin(a)*(rr-length),y+math.cos(a)*(rr-length),-1.638),
+            (x-math.sin(a)*rr,y+math.cos(a)*rr,-1.638),.0014,stencil,root,vertices=4)
 
 def text_mesh(name,text,loc,size,normal):
     bpy.ops.object.text_add(location=cv(loc))
@@ -138,7 +164,13 @@ for z in (-1.4,1.3):
         rod('Damper',(.72*sx,.55,z-.12),(.69*sx,.99,z+.16),.045,edge,root)
 for z in (-1.9,-.3,.8,1.9): box('CrossMember',(0,.64,z),(1.38,.10,.13),steel,root)
 box('EngineSump',(0,.72,-1.1),(.7,.42,.8),steel,root)
-box('CabFloor',(0,1.00,-1.3),(1.84,.19,1.56),olive,root,.065)
+# Lower front footwells beside the engine tunnel, with the original rear seat
+# plinth retained. The former full-height slab left only 17cm below the seats.
+box('CabFloor',(0,.80,-1.55),(1.84,.12,1.06),olive,root,.04)
+box('SeatPlinth',(0,1.00,-.82),(1.84,.19,.60),olive,root,.04)
+box('EngineTunnel',(0,1.00,-1.55),(.28,.19,1.06),rubber,root,.045)
+for sx in (-1,1):
+    box('FootwellInnerSill',(sx*.87,.96,-1.55),(.10,.27,1.06),rubber,root,.025)
 profile('SlopingFrontArmor',[(-2.08,1.02),(-2.16,1.48),(-2.03,1.70),(-1.84,1.70),(-1.84,1.02)],1.84,olive_light,root)
 box('CabBack',(0,1.62,-.57),(1.86,1.26,.12),olive,root,.055)
 profile('CabRoof',[(-1.88,2.20),(-1.82,2.30),(-.52,2.30),(-.50,2.20)],1.97,olive_light,root)
@@ -148,9 +180,22 @@ panel('PanoramicWindshield',wind,glass,root)
 for i in range(4): rod('WindshieldSeal',wind[i],wind[(i+1)%4],.035,rubber,root)
 rod('WindshieldCenterPillar',(0,1.67,-2.055),(0,2.17,-1.865),.022,steel,root)
 for x in (-.43,.43):
-    rod('WiperArm',(x-.16,1.69,-2.08),(x+.10,1.81,-2.04),.012,steel,root)
-    rod('WiperBlade',(x-.15,1.81,-2.045),(x+.28,1.81,-2.045),.017,rubber,root)
+    rod('WiperArm',(x-.16,1.69,-2.08),(x+.10,1.81,-2.04),.007,steel,root)
+    rod('WiperBlade',(x-.15,1.81,-2.045),(x+.28,1.81,-2.045),.0105,rubber,root)
 box('Dashboard',(0,1.60,-1.81),(1.60,.14,.30),rubber,root)
+gauge(-.43,1.60,.052)
+gauge(-.285,1.60,.032)
+text_mesh('SpeedUnits','km/h',(-.43,1.576,-1.637),.012,(0,0,1))
+for x,yy,txt in ((-.471,1.562,'0'),(-.43,1.639,'60'),(-.389,1.562,'120')):
+    text_mesh('SpeedMark',txt,(x,yy,-1.637),.011,(0,0,1))
+# Fuel/temperature are unlabelled auxiliary trim; no invented resource readings.
+box('InstrumentSwitchBank',(.08,1.60,-1.650),(.20,.095,.016),steel,root,.008)
+for i in range(3):
+    box('InstrumentSwitch',(.025+i*.053,1.61,-1.636),(.028,.039,.018),rubber,root,.004)
+    box('InstrumentSwitchIndex',(.025+i*.053,1.619,-1.625),(.012,.003,.002),stencil,root,.0005)
+box('PassengerVent',(.52,1.61,-1.652),(.25,.075,.016),steel,root,.009)
+for j in range(5):
+    box('PassengerVentSlat',(.52,1.584+j*.013,-1.637),(.22,.005,.009),rubber,root,.001)
 for sx in (-1,1):
     x=sx*.94
     profile_obj=profile('LowerDoor',[(-1.98,1.04),(-2.02,1.55),(-1.78,1.69),(-.62,1.69),(-.62,1.04)],.045,olive_light,root)
@@ -184,9 +229,16 @@ for sx in (-1,1):
     rod('MirrorBracket',(sx*.97,1.78,-1.63),(sx*1.12,1.80,-1.55),.022,steel,root)
     box('SideMirror',(sx*1.12,1.88,-1.55),(.105,.29,.13),rubber,root,.045)
     box('MirrorGlass',(sx*1.12,1.88,-1.47),(.074,.235,.012),edge,root,.015)
-    box('SeatBase',(sx*.44,1.19,-1.03),(.54,.15,.53),seat,root,.07)
-    box('SeatBack',(sx*.44,1.48,-.77),(.54,.56,.16),seat,root,.07)
-    box('SeatHeadrest',(sx*.44,1.83,-.77),(.32,.19,.14),seat,root,.055)
+    seat_part('SeatBase',(sx*.44,1.1775,-1.03),(.54,.125,.53),seat,.045)
+    seat_part('SeatCushion',(sx*.44,1.236,-1.04),(.33,.048,.43),seat,.019)
+    seat_part('SeatBack',(sx*.44,1.48,-.73),(.54,.56,.08),seat,.035)
+    seat_part('SeatBackInsert',(sx*.44,1.48,-.79),(.33,.46,.12),seat,.035)
+    for edge_side in (-1,1):
+        seat_part('SeatBaseBolster',(sx*.44+edge_side*.222,1.22,-1.03),(.095,.09,.46),seat,.033)
+        seat_part('SeatBackBolster',(sx*.44+edge_side*.22,1.48,-.79),(.10,.52,.12),seat,.038)
+        # Recessed stitch line on the inset, not raised wire over the cushion.
+        rod('SeatSeam',(sx*.44+edge_side*.15,1.30,-.851),(sx*.44+edge_side*.15,1.66,-.851),.0016,canvas,root,vertices=5)
+    seat_part('SeatHeadrest',(sx*.44,1.83,-.77),(.32,.19,.14),seat,.050)
     rod('Seatbelt',(sx*.44-.18,1.22,-.94),(sx*.44+.18,1.72,-.86),.018,rubber,root)
 rod('SteeringColumn',(-.43,1.39,-1.65),(-.43,1.62,-1.40),.03,steel,root)
 bpy.ops.mesh.primitive_torus_add(major_radius=.17,minor_radius=.018,major_segments=24,minor_segments=8,location=cv((-.43,1.64,-1.41)),rotation=(math.pi/2-.5,0,0))
@@ -322,6 +374,17 @@ for obj in bpy.context.scene.objects:
         obj.data.materials.clear(); obj.data.materials.append(original_material)
         obj.data.color_attributes.active_color=attribute
         obj.select_set(True)
+# Record actual post-bevel interior bounds before material batching loses names.
+seat_contract=[]
+instrument_contract=[]
+def game_point(v): return [v.x,v.z,-v.y]
+for ob in bpy.context.scene.objects:
+    if ob.type!='MESH': continue
+    if not (ob.get('seat_contract') or ob.name.startswith(('Instrument','Speed','PassengerVent'))): continue
+    points=[game_point(ob.matrix_world@v.co) for v in ob.data.vertices]
+    record={'name':ob.name,'bounds':[[min(p[k] for p in points) for k in range(3)],[max(p[k] for p in points) for k in range(3)]]}
+    if ob.get('seat_contract'): seat_contract.append(record)
+    else: instrument_contract.append(record)
 # Batch by material within each articulation group: typically < 60 draw surfaces.
 parents=[root]+[o for o in bpy.context.scene.objects if o.name.endswith('_Spin')]
 for par in parents:
@@ -342,9 +405,9 @@ with open(os.path.join(OUT,'expedition_truck.glb'),'rb') as f: glb=f.read()
 with open(os.path.join(OUT,'vehicle_surface_noise.png'),'rb') as f: texture_sha256=hashlib.sha256(f.read()).hexdigest()
 glb_json=json.loads(glb[20:20+struct.unpack_from('<I',glb,12)[0]])
 with open(os.path.join(OUT,'asset_manifest.json'),'w',encoding='utf-8') as f:
-    json.dump({'asset':'expedition_truck.glb','revision':'0.1.15','original':True,'provenance':'Original procedural project artwork and texture, including service cover, door shut lines, fasteners and fleet typography; no third-party imagery or model inputs.','units':'metres','forward':'-Z','triangles':triangles,'mesh_count':len(glb_json['meshes']),'material_count':len(glb_json['materials']),'surface_count':sum(len(m['primitives']) for m in glb_json['meshes']),'glb_bytes':len(glb),'glb_sha256':hashlib.sha256(glb).hexdigest(),'previous_budget':{'triangles':33770,'meshes':28,'materials':12,'surfaces':28,'glb_bytes':2248492},'texture':{'file':'vehicle_surface_noise.png','sha256':texture_sha256,'size':[512,512],'channels':{'R':'multiscale grime','G':'micro grain','B':'reserved sparse scratches (not used for broad color)'},'seed':294107,'source':'generated by make_original_surface_texture, no photographic inputs'},'vertex_colors':'COLOR_0.r = bevel wear; COLOR_0.g = rubber dust retention (.10 tread/.23 sidewall/.72 groove); RGB is mask data, not albedo','wheel_radius':.49,'wheel_pivots':['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'],'spins':['Wheel_FL_Spin','Wheel_FR_Spin','Wheel_RL_Spin','Wheel_RR_Spin'],'notes':'Original mesh bounds and every wheel vertex/pivot are preserved. Triplanar road film is confined to sills/underbody; matte rubber, dielectric paint and clear glass have separate responses. No additional material or draw surfaces.'},f,ensure_ascii=False,indent=2)
+    json.dump({'asset':'expedition_truck.glb','revision':'0.1.24-candidate','original':True,'provenance':'Original procedural project artwork and texture, including upholstered seat inserts and bolsters, instrument bezels and ticks, single-layer glazing, service panels and original wheel geometry; no third-party imagery or model inputs.','units':'metres','forward':'-Z','triangles':triangles,'mesh_count':len(glb_json['meshes']),'material_count':len(glb_json['materials']),'surface_count':sum(len(m['primitives']) for m in glb_json['meshes']),'glb_bytes':len(glb),'glb_sha256':hashlib.sha256(glb).hexdigest(),'previous_budget':{'revision':'0.1.23','triangles':35792,'meshes':28,'materials':12,'surfaces':28,'glb_bytes':2391412},'texture':{'file':'vehicle_surface_noise.png','sha256':texture_sha256,'size':[512,512],'channels':{'R':'multiscale grime','G':'micro grain','B':'reserved sparse scratches (not used for broad color)'},'seed':294107,'source':'generated by make_original_surface_texture, no photographic inputs'},'vertex_colors':'COLOR_0.r = bevel wear; COLOR_0.g = rubber dust retention (.10 tread/.23 sidewall/.72 groove); RGB is mask data, not albedo','wheel_radius':.49,'wheel_pivots':['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'],'spins':['Wheel_FL_Spin','Wheel_FR_Spin','Wheel_RL_Spin','Wheel_RR_Spin'],'interior_contract':{'seat_parts':seat_contract,'instrument_parts':instrument_contract,'instrument_max_z':-1.624,'steering_center':[-.43,1.64,-1.41],'steering_ring_unchanged':True},'notes':'Original mesh bounds and every wheel vertex/pivot are preserved. Triplanar road film is confined to sills/underbody; matte rubber, dielectric paint and clear glass have separate responses. No additional material or draw surfaces.'},f,ensure_ascii=False,indent=2)
 print('VEHICLE_EXPORTED triangles='+str(triangles))
-if '--preview' in sys.argv:
+if args.preview:
     scene=bpy.context.scene
     scene.render.engine='CYCLES'; scene.cycles.samples=24
     scene.cycles.use_denoising=True

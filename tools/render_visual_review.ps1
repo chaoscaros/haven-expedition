@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Label = 'baseline',
-    [ValidateSet('World','Game','Expedition','Weather','HUD','Lighting','Facilities','Inventory','Grounding','DrivingClear','DrivingStorm','ExportedTitle')][string]$SceneMode = 'World',
+    [ValidateSet('World','Game','Expedition','Weather','HUD','HUDDraft','Cabin','Route','Player','Baseline','MotionWalk','MotionLook','MotionDrive','ArtLighting','Lighting','Facilities','Inventory','Grounding','DrivingClear','DrivingStorm','ExportedTitle')][string]$SceneMode = 'World',
+    [ValidateSet('1280x720','1920x1080')][string]$ReviewResolution = '1280x720',
     [ValidateRange(1,30)][int]$WatchdogSeconds = 30,
     [switch]$ProbeOnly,
     [switch]$AllowDisconnected
@@ -13,11 +14,17 @@ $gameRoot = Join-Path $projectRoot 'game'
 $outputDirectory = Join-Path $projectRoot ('evidence\private-render-' + $Label)
 $godotExecutable = 'D:\GameDevTools\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe'
 $drivingReview = $SceneMode -in @('DrivingClear','DrivingStorm')
+$hudDraftReview = $SceneMode -eq 'HUDDraft'
+$hudProductionReview = $SceneMode -eq 'HUD'
+if ($ReviewResolution -ne '1280x720' -and -not ($drivingReview -or $hudDraftReview -or $hudProductionReview)) { throw 'Only HUD/HUDDraft and DrivingClear/DrivingStorm may change resolution; fixed visual baselines remain 1280x720.' }
+$motionReview = $SceneMode -in @('MotionWalk','MotionLook','MotionDrive')
 $exportedTitle = $SceneMode -eq 'ExportedTitle'
 $releaseExecutable = Join-Path $projectRoot 'build\HavenExpedition.exe'
 $releasePack = Join-Path $projectRoot 'build\HavenExpedition.pck'
-$reviewScript = switch ($SceneMode) { 'Game' { 'visual_game_review.gd' } 'Expedition' { 'visual_expedition_review.gd' } 'Weather' { 'visual_weather_review.gd' } 'HUD' { 'visual_hud_review.gd' } 'Lighting' { 'visual_lighting_review.gd' } 'Facilities' { 'visual_facility_review.gd' } 'Inventory' { 'visual_inventory_review.gd' } 'Grounding' { 'visual_grounding_review.gd' } 'DrivingClear' { 'visual_driving_review.gd' } 'DrivingStorm' { 'visual_driving_review.gd' } default { 'visual_review.gd' } }
-if (($drivingReview -or $exportedTitle) -and [IO.Directory]::Exists($outputDirectory)) { throw 'Acceptance evidence directory already exists; select a new label to preserve prior evidence.' }
+$reviewScript = switch ($SceneMode) { 'Game' { 'visual_game_review.gd' } 'Expedition' { 'visual_expedition_review.gd' } 'Weather' { 'visual_weather_review.gd' } 'HUD' { 'visual_hud_review.gd' } 'HUDDraft' { 'visual_hud_draft_review.gd' } 'Cabin' { 'visual_cabin_review.gd' } 'Route' { 'visual_route_review.gd' } 'Player' { 'visual_player_review.gd' } 'Baseline' { 'visual_baseline_review.gd' } 'MotionWalk' { 'visual_motion_review.gd' } 'MotionLook' { 'visual_motion_review.gd' } 'MotionDrive' { 'visual_motion_review.gd' } 'ArtLighting' { 'visual_art_lighting_review.gd' } 'Lighting' { 'visual_lighting_review.gd' } 'Facilities' { 'visual_facility_review.gd' } 'Inventory' { 'visual_inventory_review.gd' } 'Grounding' { 'visual_grounding_review.gd' } 'DrivingClear' { 'visual_driving_review.gd' } 'DrivingStorm' { 'visual_driving_review.gd' } default { 'visual_review.gd' } }
+$reviewScriptFile = if ($hudDraftReview) { Join-Path $projectRoot 'evidence\staging-v0122-hud\visual_hud_draft_review.gd' } else { Join-Path $gameRoot ('tests\' + $reviewScript) }
+$reviewScriptArgument = if ($hudDraftReview) { $reviewScriptFile } else { 'res://tests/' + $reviewScript }
+if (($drivingReview -or $hudDraftReview -or $hudProductionReview -or $motionReview -or $exportedTitle) -and [IO.Directory]::Exists($outputDirectory)) { throw 'Acceptance evidence directory already exists; select a new label to preserve prior evidence.' }
 if ($exportedTitle -and $WatchdogSeconds -ne 30) { throw 'ExportedTitle uses the independent 30-second watchdog.' }
 $formalSavePath = Join-Path $projectRoot 'saves\slot1.json'
 [IO.Directory]::CreateDirectory($outputDirectory) | Out-Null
@@ -118,11 +125,12 @@ $desktop = $null
 $owner = $null
 [HavenPrivateRender.DesktopScope]::AllowDisconnected = [bool]$AllowDisconnected
 $status = [ordered]@{
-    label=$Label; scene_mode=$SceneMode; state='preparing'; probe_only=[bool]$ProbeOnly; watchdog_seconds=$WatchdogSeconds
+    label=$Label; scene_mode=$SceneMode; state='preparing'; probe_only=[bool]$ProbeOnly; watchdog_seconds=$WatchdogSeconds; requested_resolution=$ReviewResolution
+    peak_process_working_set_bytes=0L; peak_process_private_bytes=0L; memory_observations=0; memory_last_error=$null; memory_process_id=$null; memory_process_source='owned_launcher'
     started_utc=[DateTime]::UtcNow.ToString('o'); input_desktop_before=$null; input_desktop_after=$null
     private_desktop=$null; child_pid=$null; child_exit_code=$null; watchdog_expired=$false
-    no_switchdesktop_api=$true; input_processing_disabled=$(if ($exportedTitle) { $null } else { -not $drivingReview }); no_player_save=$true
-    synthetic_input_only=$drivingReview
+    no_switchdesktop_api=$true; input_processing_disabled=$(if ($exportedTitle) { $null } else { -not ($drivingReview -or $motionReview) }); no_player_save=$true
+    synthetic_input_only=($drivingReview -or $motionReview)
     allow_disconnected=[bool]$AllowDisconnected
     main_loaded=($SceneMode -ne 'World')
     exported_default_entry=$exportedTitle; startup_report_validated=$false
@@ -142,7 +150,7 @@ $status = [ordered]@{
         weather_model=(Get-FileHash -LiteralPath (Join-Path $gameRoot 'scripts\weather_model.gd') -Algorithm SHA256).Hash
         route_planner=(Get-FileHash -LiteralPath (Join-Path $gameRoot 'scripts\route_planner.gd') -Algorithm SHA256).Hash
         expedition_sites=(Get-FileHash -LiteralPath (Join-Path $gameRoot 'scripts\expedition_sites.gd') -Algorithm SHA256).Hash
-        visual_review=$(if ($exportedTitle) { $null } else { (Get-FileHash -LiteralPath (Join-Path $gameRoot ('tests\' + $reviewScript)) -Algorithm SHA256).Hash })
+        visual_review=$(if ($exportedTitle) { $null } else { (Get-FileHash -LiteralPath $reviewScriptFile -Algorithm SHA256).Hash })
         driving_test_base=(Get-FileHash -LiteralPath (Join-Path $gameRoot 'tests\driving_route_test.gd') -Algorithm SHA256).Hash
     }
     sources=@(
@@ -165,11 +173,13 @@ function Get-ExportedArtifactHashes {
 }
 function Get-ArtSourceHashes {
     $hashes = [ordered]@{}
-    foreach ($relative in @('scripts\world_art.gd', 'scripts\item_art.gd', 'scripts\home_art.gd', 'scripts\title_scene.gd', 'scripts\title_view.gd', 'scripts\cabin_interior_art.gd', 'scripts\gameplay_hud.gd', 'scripts\field_ui.gd')) {
+    foreach ($relative in @('scripts\world_art.gd', 'scripts\item_art.gd', 'scripts\home_art.gd', 'scripts\title_scene.gd', 'scripts\title_view.gd', 'scripts\cabin_interior_art.gd', 'scripts\gameplay_hud.gd', 'scripts\field_ui.gd', 'scripts\route_art.gd', 'scripts\base_service_view.gd', 'scripts\inventory_view.gd', 'scripts\hud.gd', 'scripts\main.gd', 'scripts\simulation.gd', 'scripts\world.gd', 'scripts\player_visual.gd')) {
         $path = Join-Path $gameRoot $relative
         if ([IO.File]::Exists($path)) { $hashes[$relative] = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash }
     }
-    foreach ($folder in @('assets\ui', 'assets\environment', 'assets\home_art', 'assets\vehicle', 'assets\cabin_interior')) {
+    $vitalsSource = Join-Path $gameRoot 'scripts\vitals_strip.gd'
+    if ([IO.File]::Exists($vitalsSource)) { $hashes['scripts\vitals_strip.gd'] = (Get-FileHash -LiteralPath $vitalsSource -Algorithm SHA256).Hash }
+    foreach ($folder in @('assets\ui', 'assets\environment', 'assets\home_art', 'assets\vehicle', 'assets\cabin_interior', 'assets\route_art', 'assets\player')) {
         Get-ChildItem -LiteralPath (Join-Path $gameRoot $folder) -Recurse -File | Where-Object { $_.Extension -in @('.png','.jpg','.hdr','.glb','.gd','.gdshader','.import','.json') } | Sort-Object FullName | ForEach-Object {
             $hashes[$_.FullName.Substring($gameRoot.Length + 1)] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
         }
@@ -177,6 +187,49 @@ function Get-ArtSourceHashes {
     return $hashes
 }
 $status.art_source_sha256 = Get-ArtSourceHashes
+function Get-HudDraftHashes {
+    $hashes = [ordered]@{}
+    if ($hudDraftReview) {
+        foreach ($name in @('visual_hud_draft_review.gd','draft_hud.gd','vitals_strip.gd')) {
+            $hashes[$name] = (Get-FileHash -LiteralPath (Join-Path $projectRoot ('evidence\staging-v0122-hud\' + $name)) -Algorithm SHA256).Hash
+        }
+    }
+    return $hashes
+}
+$status.hud_draft_sha256 = Get-HudDraftHashes
+function Get-MotionTestHashes {
+    $hashes = [ordered]@{}
+    if ($motionReview) {
+        # Actual inheritance chain plus the loaded main subtype and inherited helper.
+        foreach ($name in @('visual_motion_review.gd','visual_motion_main.gd','visual_baseline_review.gd','visual_player_review.gd','visual_cabin_review.gd','visual_weather_review.gd','visual_capture_grounding.gd')) {
+            $hashes[$name] = (Get-FileHash -LiteralPath (Join-Path $gameRoot ('tests\' + $name)) -Algorithm SHA256).Hash
+        }
+    }
+    return $hashes
+}
+function Assert-MotionReview {
+    param([object]$Report, [string]$Directory, [string]$ExpectedSegment, [string]$ExpectedResolution)
+    if ($Report.completed -ne $true -or $Report.failures.Count -ne 0 -or $Report.checks -lt 1) { throw 'Motion assertions did not complete successfully.' }
+    if ($Report.segment -ne $ExpectedSegment -or $Report.frame_count -le 100 -or $Report.frames.Count -ne $Report.frame_count) { throw 'Motion segment or successive frame count is incomplete.' }
+    if (($Report.resolution -join 'x') -ne $ExpectedResolution -or ($Report.content_scale -join 'x') -ne '1440x810' -or $Report.recording_fps_cap -ne 30) { throw 'Motion report disagrees with requested pixels or production canvas scaling.' }
+    $minimumDuration = if ($ExpectedSegment -eq 'drive') { 15.4 } else { 9.9 }
+    $previousTimestamp = -1.0
+    for ($index = 0; $index -lt $Report.frames.Count; $index++) {
+        $frame = $Report.frames[$index]
+        $timestamp = [double]$frame.timestamp_seconds
+        if ($frame.index -ne $index -or $frame.file -ne ('frames/frame-{0:D5}.png' -f $index) -or [double]::IsNaN($timestamp) -or [double]::IsInfinity($timestamp) -or $timestamp -le $previousTimestamp -or $timestamp -lt 0) { throw 'Motion frame indices, paths or real timestamps are invalid.' }
+        $previousTimestamp = $timestamp
+    }
+    if ($previousTimestamp -lt $minimumDuration) { throw 'Motion recording ended before the full action sequence.' }
+    $raw = $Report.raw_capture
+    $bytesPerFrame = [long]$Report.resolution[0] * [long]$Report.resolution[1] * 4L
+    $expectedBytes = $bytesPerFrame * [long]$Report.frame_count
+    if ($raw.file -ne 'frames.rgba' -or $raw.pixel_format -ne 'rgba' -or $raw.width -ne $Report.resolution[0] -or $raw.height -ne $Report.resolution[1] -or $raw.bytes_per_frame -ne $bytesPerFrame -or $raw.expected_bytes -ne $expectedBytes) { throw 'Motion raw-stream manifest does not match the recorded frames.' }
+    $rawPath = Join-Path $Directory 'frames.rgba'
+    if (-not [IO.File]::Exists($rawPath) -or ([IO.FileInfo]$rawPath).Length -ne $expectedBytes) { throw 'Motion raw-stream file is missing, truncated or contains extra frames.' }
+    return $expectedBytes
+}
+$status.motion_test_sha256 = Get-MotionTestHashes
 try {
     $status.input_desktop_before = [HavenPrivateRender.DesktopScope]::InputName()
     $desktop = [HavenPrivateRender.DesktopScope]::new()
@@ -194,11 +247,13 @@ try {
             $arguments = @('--display-driver','windows','--audio-driver','Dummy','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--resolution','1280x720','--windowed','--disable-vsync','--log-file',(Join-Path $outputDirectory 'godot-native.log'),'--','--remote-preview','--preview-seconds=20','--startup-smoke',('--output-dir=' + $outputDirectory))
         } else {
             if (-not [IO.File]::Exists($godotExecutable)) { throw 'Godot executable is missing.' }
-            if (-not [IO.File]::Exists((Join-Path $gameRoot ('tests\' + $reviewScript)))) { throw 'Isolated visual review script is missing.' }
+            if (-not [IO.File]::Exists($reviewScriptFile)) { throw 'Isolated visual review script is missing.' }
             $launchExecutable = $godotExecutable
             $launchDirectory = $gameRoot
-            $arguments = @('--path',$gameRoot,'--display-driver','windows','--audio-driver','Dummy','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--resolution','1280x720','--windowed','--disable-vsync','--log-file',(Join-Path $outputDirectory 'godot-native.log'),'--script',('res://tests/' + $reviewScript),'--',('--output-dir=' + $outputDirectory))
+            $arguments = @('--path',$gameRoot,'--display-driver','windows','--audio-driver','Dummy','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--resolution',$ReviewResolution,'--windowed','--disable-vsync','--log-file',(Join-Path $outputDirectory 'godot-native.log'),'--script',$reviewScriptArgument,'--',('--output-dir=' + $outputDirectory))
+            if ($drivingReview -or $hudDraftReview -or $hudProductionReview) { $arguments += ('--review-resolution=' + $ReviewResolution) }
             if ($SceneMode -ne 'World') { $arguments += @('--remote-preview','--preview-seconds=25') }
+            if ($SceneMode -like 'Motion*') { $arguments += ('--motion-segment=' + $SceneMode.Substring(6).ToLowerInvariant()) }
             if ($drivingReview) { $arguments += $(if ($SceneMode -eq 'DrivingStorm') { '--weather-state=storm' } else { '--weather-state=clear' }) }
         }
         $status.arguments = $arguments
@@ -206,11 +261,34 @@ try {
         $status.working_directory = $launchDirectory
         $owner = [HavenPrivateRender.OwnedProcess]::StartSuspended($launchExecutable,[string[]]$arguments,$launchDirectory,$desktop.Path,$WatchdogSeconds)
         $status.child_pid = $owner.ChildId
+        $status.memory_process_id = $owner.ChildId
         if ([HavenPrivateRender.DesktopScope]::InputName() -eq $desktop.Name) { throw 'Refusing to resume on an input desktop.' }
         $status.state='rendering_on_noninput_desktop'
         $owner.Resume()
         while (-not $owner.HasExited) {
             if ([HavenPrivateRender.DesktopScope]::InputName() -eq $desktop.Name) { throw 'Private desktop became input desktop; ending owned job.' }
+            # Read-only telemetry; the existing desktop guard and Job deadline remain unchanged.
+            try {
+                $engineProcessReport = Join-Path $outputDirectory 'native-process.json'
+                if ($status.memory_process_source -eq 'owned_launcher' -and [IO.File]::Exists($engineProcessReport)) {
+                    $engineIdentity = [IO.File]::ReadAllText($engineProcessReport) | ConvertFrom-Json
+                    $expectedEngine = $godotExecutable.Replace('_console.exe','.exe')
+                    if ([int]$engineIdentity.process_id -gt 0 -and [IO.Path]::GetFullPath([string]$engineIdentity.executable_path) -ieq $expectedEngine) {
+                        $status.memory_process_id = [int]$engineIdentity.process_id
+                        $status.memory_process_source = 'native_engine_self_reported_pid'
+                        $status.peak_process_working_set_bytes = 0L
+                        $status.peak_process_private_bytes = 0L
+                        $status.memory_observations = 0
+                    }
+                }
+                $telemetryProcess = [Diagnostics.Process]::GetProcessById([int]$status.memory_process_id)
+                try {
+                    $telemetryProcess.Refresh()
+                    $status.peak_process_working_set_bytes = [Math]::Max([long]$status.peak_process_working_set_bytes,[long]$telemetryProcess.PeakWorkingSet64)
+                    $status.peak_process_private_bytes = [Math]::Max([long]$status.peak_process_private_bytes,[long]$telemetryProcess.PrivateMemorySize64)
+                    $status.memory_observations = [int]$status.memory_observations + 1
+                } finally { $telemetryProcess.Dispose() }
+            } catch { $status.memory_last_error = $_.Exception.GetType().Name }
             Start-Sleep -Milliseconds 200
         }
         $status.child_exit_code = $owner.WaitForExit()
@@ -218,11 +296,33 @@ try {
         $status.elapsed_ms = $owner.ElapsedMilliseconds
         $status.state = if ($owner.Expired) { 'watchdog_terminated_owned_job' } elseif ($status.child_exit_code -eq 0) { 'completed' } else { 'renderer_failed' }
         $resultCode = if ($status.child_exit_code -eq 0 -and -not $owner.Expired) { 0 } else { 1 }
+        if ($motionReview -and $resultCode -eq 0) {
+            $motionReportPath = Join-Path $outputDirectory 'motion-render-review.json'
+            if (-not [IO.File]::Exists($motionReportPath)) { throw 'Motion run exited without a completed report; early preview expiry is not a pass.' }
+            $motionReport = [IO.File]::ReadAllText($motionReportPath) | ConvertFrom-Json
+            $status.motion_raw_bytes_validated = Assert-MotionReview -Report $motionReport -Directory $outputDirectory -ExpectedSegment $SceneMode.Substring(6).ToLowerInvariant() -ExpectedResolution $ReviewResolution
+            $status.motion_report_validated = $true
+            $status.motion_report_sha256 = (Get-FileHash -LiteralPath $motionReportPath -Algorithm SHA256).Hash
+            $status.motion_frame_count = $motionReport.frame_count
+        }
         if ($drivingReview -and $resultCode -eq 0) {
             $drivingReportPath = Join-Path $outputDirectory 'driving-render-review.json'
             if (-not [IO.File]::Exists($drivingReportPath)) { throw 'Driving run exited without a completed report; early preview expiry is not a pass.' }
             $drivingReport = [IO.File]::ReadAllText($drivingReportPath) | ConvertFrom-Json
             if (-not $drivingReport.completed -or $drivingReport.failures.Count -ne 0) { throw 'Driving assertions did not complete successfully.' }
+            if (($drivingReport.resolution -join 'x') -ne $ReviewResolution -or ($drivingReport.screenshot_resolution -join 'x') -ne $ReviewResolution) { throw 'Driving native viewport or saved image resolution disagrees with requested resolution.' }
+        }
+        if (($hudDraftReview -or $hudProductionReview) -and $resultCode -eq 0) {
+            $hudReportPath = Join-Path $outputDirectory $(if ($hudProductionReview) { 'hud-render-review.json' } else { 'hud-draft-render-review.json' })
+            $expectedHudShots = if ($hudProductionReview) { 12 } else { 6 }
+            if (-not [IO.File]::Exists($hudReportPath)) { throw 'HUDDraft exited without a completed report; preview expiry is not a pass.' }
+            $hudReport = [IO.File]::ReadAllText($hudReportPath) | ConvertFrom-Json
+            if (-not $hudReport.completed -or $hudReport.failures.Count -ne 0 -or ($hudReport.resolution_pixels -join 'x') -ne $ReviewResolution -or $hudReport.screenshots.Count -ne $expectedHudShots) { throw 'HUDDraft assertions or actual resolution did not complete successfully.' }
+            foreach ($shot in $hudReport.screenshots) {
+                $expectedName = 'hud-' + $ReviewResolution + '-' + $shot.scenario + '.png'
+                if ($shot.file -ne $expectedName -or ($shot.image_pixels -join 'x') -ne $ReviewResolution -or -not [IO.File]::Exists((Join-Path $outputDirectory $expectedName))) { throw 'HUDDraft native screenshot identity or pixel size mismatch.' }
+            }
+            if ($hudProductionReview) { $status.hud_production_report_validated = $true } else { $status.hud_draft_report_validated = $true }
         }
         if ($SceneMode -eq 'Game' -and $resultCode -eq 0) {
             $gameReportPath = Join-Path $outputDirectory 'game-render-review.json'
@@ -277,12 +377,18 @@ try {
         weather_model=(Get-FileHash -LiteralPath (Join-Path $gameRoot 'scripts\weather_model.gd') -Algorithm SHA256).Hash
         route_planner=(Get-FileHash -LiteralPath (Join-Path $gameRoot 'scripts\route_planner.gd') -Algorithm SHA256).Hash
         expedition_sites=(Get-FileHash -LiteralPath (Join-Path $gameRoot 'scripts\expedition_sites.gd') -Algorithm SHA256).Hash
-        visual_review=$(if ($exportedTitle) { $null } else { (Get-FileHash -LiteralPath (Join-Path $gameRoot ('tests\' + $reviewScript)) -Algorithm SHA256).Hash })
+        visual_review=$(if ($exportedTitle) { $null } else { (Get-FileHash -LiteralPath $reviewScriptFile -Algorithm SHA256).Hash })
         driving_test_base=(Get-FileHash -LiteralPath (Join-Path $gameRoot 'tests\driving_route_test.gd') -Algorithm SHA256).Hash
     }
     $status.production_sources_unchanged=($status.source_sha256.world -eq $status.source_sha256_after.world -and $status.source_sha256.vehicle -eq $status.source_sha256_after.vehicle -and $status.source_sha256.main -eq $status.source_sha256_after.main -and $status.source_sha256.hud -eq $status.source_sha256_after.hud -and $status.source_sha256.simulation -eq $status.source_sha256_after.simulation -and $status.source_sha256.expedition_sites -eq $status.source_sha256_after.expedition_sites)
     foreach ($key in @('weather_visual','weather_model','route_planner','survival_gauge','facility_visual','inventory_view')) { if ($status.source_sha256[$key] -ne $status.source_sha256_after[$key]) { $status.production_sources_unchanged=$false } }
     $status.test_sources_unchanged=($status.source_sha256.visual_review -eq $status.source_sha256_after.visual_review -and $status.source_sha256.driving_test_base -eq $status.source_sha256_after.driving_test_base)
+    $status.motion_test_sha256_after = Get-MotionTestHashes
+    $status.motion_tests_unchanged = (($status.motion_test_sha256 | ConvertTo-Json -Compress) -eq ($status.motion_test_sha256_after | ConvertTo-Json -Compress))
+    if (-not $status.motion_tests_unchanged) { $status.test_sources_unchanged=$false }
+    $status.hud_draft_sha256_after = Get-HudDraftHashes
+    $status.hud_draft_unchanged = (($status.hud_draft_sha256 | ConvertTo-Json -Compress) -eq ($status.hud_draft_sha256_after | ConvertTo-Json -Compress))
+    if (-not $status.hud_draft_unchanged) { $status.test_sources_unchanged=$false }
     $status.formal_save_sha256_after=$(if ([IO.File]::Exists($formalSavePath)) { (Get-FileHash -LiteralPath $formalSavePath -Algorithm SHA256).Hash } else { $null })
     $status.formal_save_unchanged=($status.formal_save_sha256_before -eq $status.formal_save_sha256_after)
     $status.guardian_source_sha256_after=(Get-FileHash -LiteralPath $guardianPath -Algorithm SHA256).Hash
@@ -300,7 +406,7 @@ try {
     $status.disconnected_private_desktop=($AllowDisconnected -and $status.input_desktop_before -eq [HavenPrivateRender.DesktopScope]::DisconnectedMarker -and $status.input_desktop_after -eq [HavenPrivateRender.DesktopScope]::DisconnectedMarker)
     $status.input_isolation_basis=$(if ($status.disconnected_private_desktop) { 'WTSDisconnected; randomized explicit private desktop; no switch API; input desktop unobserved' } elseif ($status.input_desktop_observed) { 'Observed input desktop before/after; randomized explicit private desktop; no switch API' } else { 'Input desktop not fully observed; mixed or failed probe; inspect state and error' })
     if ($status.child_pid -and $status.state -eq 'completed') { $status.input_isolation_basis += '; runtime probe every 200ms' }
-    if (($drivingReview -or $SceneMode -eq 'Game') -and $resultCode -eq 0 -and (-not $status.production_sources_unchanged -or -not $status.test_sources_unchanged -or -not $status.formal_save_unchanged -or -not $status.guardian_unchanged -or (-not $status.input_desktop_unchanged -and -not $status.disconnected_private_desktop))) {
+    if (($drivingReview -or $hudDraftReview -or $hudProductionReview -or $motionReview -or $SceneMode -eq 'Game') -and $resultCode -eq 0 -and (-not $status.production_sources_unchanged -or -not $status.test_sources_unchanged -or -not $status.art_sources_unchanged -or -not $status.formal_save_unchanged -or -not $status.guardian_unchanged -or (-not $status.input_desktop_unchanged -and -not $status.disconnected_private_desktop))) {
         $status.state='evidence_validation_failed'
         $resultCode=1
     }

@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Real CharacterBody movement through physical keyboard input. No actor teleports.
 ## Run headless with --fixed-fps 60. Accelerated simulation is not a FPS benchmark.
 
@@ -66,7 +68,7 @@ func _run() -> void:
 	# Disable saves only; movement and survival continue through the real game loop.
 	game.verification = true
 	game.save_path = ProjectSettings.globalize_path("user://tests/driving-route-unused.json")
-	game._new_game()
+	LegacyFixture.start_game(game)
 	await physics_frame
 	for code in [KEY_W, KEY_A, KEY_D, KEY_SPACE]:
 		key(code, true)

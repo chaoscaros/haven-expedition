@@ -1,0 +1,38 @@
+{
+  "type": "未经修改的实际原生PNG",
+  "version": "0.1.25",
+  "images": [
+    {
+      "file": "art/reference/v0.1.25/actual/yard.png",
+      "source": "evidence/private-render-a25-baseline-final/baseline-yard.png",
+      "sha256": "84eb33ebb88875f60a4c4ac2421852cf875f5ac1acf47bccc9e9b8d33b609c85",
+      "description": "实际养护站、森林与停车场"
+    },
+    {
+      "file": "art/reference/v0.1.25/actual/driver-front.png",
+      "source": "evidence/private-render-a25-baseline-final/baseline-driver-front.png",
+      "sha256": "e512fbaabe93f46d1b7ce6e7cee509ea87d63970acdb167904a91e40bed84ee8",
+      "description": "固定窗外正面观察驾驶员与内饰；非玩家驾驶镜头"
+    },
+    {
+      "file": "art/reference/v0.1.25/actual/driver-side.png",
+      "source": "evidence/private-render-a25-baseline-final/baseline-driver-side.png",
+      "sha256": "e0f52c8203c30f652c53cd7794cc6e84029923f0d558ee6a5c9505a131f7cf7a",
+      "description": "固定窗外侧面观察驾驶员与内饰；非玩家驾驶镜头"
+    },
+    {
+      "file": "art/reference/v0.1.25/actual/hud-1080.png",
+      "source": "evidence/private-render-a25-hud-1080-final/hud-1920x1080-bright-normal.png",
+      "sha256": "b4908efb7a41c92f303e76eb5f96b510e4b10b47829323104b35f52bfe4e68e8",
+      "description": "实际1080p HUD"
+    },
+    {
+      "file": "art/reference/v0.1.25/actual/title.png",
+      "source": "evidence/private-render-a25-exported-title-final/exported-title.png",
+      "sha256": "1a077db0b366267431c72e1bef202b25c7bc4dfa7ebb1563b7a8ec63d70f2cd5",
+      "description": "导出EXE默认主菜单"
+    }
+  ],
+  "capture_version_note": "来自本轮冻结源码的最终检查；主菜单来自独立导出EXE。直接复制原PNG，无调色、裁剪或生成图替代。",
+  "concept_boundary": "沿用0.1.24概念作为方向，本轮未制作或声称使用新imagegen目标图。"
+}

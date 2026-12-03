@@ -1,0 +1,8 @@
+{
+  "asset": "cabin_botanical_wallpaper.png",
+  "origin": "由 OpenAI 内置图像生成工具为归途生成的原创植物纹墙纸",
+  "created": "2026-12-01",
+  "sha256": "5a65de8c38449662b65beaca87c1cce394a13ec24183a4cc68100d3dcf399312",
+  "usage": "住所墙面底色贴图；不是场景效果图或第三方 CC0 资产",
+  "prompt": "Create a production game material: a square, seamless tileable wallpaper ALBEDO texture only, flat orthographic straight-on scan, filling every pixel. Original subtle vintage botanical wallpaper for an inhabited northern ranger cabin. Very pale warm ivory linen-paper base, desaturated dusty sage grey fine curling stems and tiny faded ochre seed heads, elegant restrained 1940s block print, small botanical sprigs evenly distributed in a loose staggered repeat. Low contrast so it is calm behind furniture, roughly 75% light background and 25% fine plant print. Slight paper fiber and tiny age speckling, clean enough to be a safe home. Uniform flat diffuse illumination, no cast shadows, no shading gradients, no room, no perspective, no borders, no furniture, no text, no logo. Edges must tile exactly horizontally and vertically. This is the actual 3D wall diffuse texture, NOT a scene concept or screenshot. Square 1024x1024."
+}

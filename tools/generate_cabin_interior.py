@@ -56,20 +56,27 @@ for yy in [.625,.778]:
 # A continuous cloth cross-section goes over the mattress and drapes down both
 # long sides. Broad asymmetrical folds provide silhouette, not noisy scratches.
 xs=[-3.84+i*1.62/16 for i in range(17)]
-cross=[(-3.108,.48),(-3.108,.65),(-3.080,.78),(-3.045,.835)]
-cross += [(-3.02+i*1.24/12,.842) for i in range(13)]
-cross += [(-1.755,.833),(-1.717,.78),(-1.692,.64),(-1.692,.45)]
+cross=[(-3.115,.48),(-3.115,.65),(-3.115,.79),(-3.045,.885)]
+cross += [(-3.02+i*1.24/12,.892) for i in range(13)]
+cross += [(-1.755,.885),(-1.685,.79),(-1.685,.64),(-1.685,.45)]
+def blanket_top(x,z):
+    # Mattress top is .82. The former .842 +/- .036 function cut into it,
+    # exposing hard cream triangles. Every top sample now clears it by >3cm.
+    return .892+math.sin(x*14+z*3)*.010+math.sin(x*5-z*2)*.020+math.exp(-((x+3.74)/.12)**2)*.042
 verts=[]
 for ix,x in enumerate(xs):
     for iz,(z,y) in enumerate(cross):
-        top=1 if .80<y else .25
-        head=math.exp(-((x+3.74)/.12)**2)*.055
-        fold=(math.sin(x*14+z*3)*.012+math.sin(x*5-z*2)*.024)*top
-        verts.append((x,y+fold+head*top,z))
+        if y>.80:
+            cloth_y=blanket_top(x,z)+(y-.892)
+        else:
+            cloth_y=y+(math.sin(x*14+z*3)*.010+math.sin(x*5-z*2)*.020)*.25
+        verts.append((x,cloth_y,z))
 n=len(cross);faces=[]
 for i in range(len(xs)-1):
     for j in range(n-1):faces.append((i*n+j,i*n+j+1,(i+1)*n+j+1,(i+1)*n+j))
 cloth=mesh('Wool blanket with draped hem',verts,faces,'wool',smooth=True)
+blanket_top_clearance=min(y-.82 for x,y,z in verts if -3.025<=z<=-1.775)
+assert blanket_top_clearance>.03, 'Blanket top intersects mattress top'
 solid=cloth.modifiers.new('Wool cloth thickness','SOLIDIFY');solid.thickness=.006
 for j in [0,n-1]:tube('Blanket hem',[verts[i*n+j] for i in range(len(xs))],.004,'linen')
 # A folded-over strip at the head is a second tangible layer, with a stitched edge.
@@ -78,10 +85,12 @@ for i in range(9):
     x=-3.84+i*.22/8
     for j in range(13):
         z=-3.04+j*1.28/12
-        y=.859+math.sin(i/8*math.pi)*.038+math.sin(z*10+x*5)*.008
+        y=blanket_top(x,z)+.018+math.sin(i/8*math.pi)*.028
         foldverts.append((x,y,z))
 foldfaces=[(i*13+j,i*13+j+1,(i+1)*13+j+1,(i+1)*13+j) for i in range(8) for j in range(12)]
 mesh('Turned blanket cuff',foldverts,foldfaces,'linen',smooth=True)
+cuff_clearance=min(y-blanket_top(x,z) for x,y,z in foldverts)
+assert cuff_clearance>.017, 'Folded cuff intersects blanket'
 tube('Cuff stitch',[foldverts[8*13+j] for j in range(13)],.003,'wool')
 
 # Pinched, stuffed pillow: a superellipsoid with a small seam on its equator.
@@ -104,7 +113,7 @@ for xx in [-2.42,-2.48]:
     points=[]
     for j in range(17):
         z=-3.055+j*1.30/16
-        y=.848+math.sin(xx*14+z*3)*.012+math.sin(xx*5-z*2)*.024
+        y=blanket_top(xx,z)+.010
         points.append((xx,y,z))
     tube('Woven foot stripe',points,.007,'linen')
 
@@ -226,6 +235,10 @@ for x in [1.096,1.804]:timber('Botanical frame stile',(x,2.05,-3.790),(.044,1.03
 for y in [1.554,2.546]:timber('Botanical frame rail',(1.45,y,-3.790),(.75,.044,.047),'picture',2)
 box('Botanical acid free mount',(1.45,2.05,-3.816),(.704,.990,.018),'paper',.003,'picture')
 
+# The room revision supplies complete furniture bodies and tailored window
+# furnishings. It uses these same metre/coordinate/material helpers.
+exec(compile(open(os.path.join(ROOT,'tools','generate_cabin_interior_details.py'),encoding='utf-8').read(),'generate_cabin_interior_details.py','exec'),globals())
+
 # Bake all bevels, retain semantic region bounds for independent acceptance,
 # then merge rigid geometry to exactly one surface per material.
 for o in list(root.children):
@@ -239,12 +252,16 @@ for key in palette:
     if not objs:continue
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs:o.select_set(True)
-    bpy.context.view_layer.objects.active=objs[0];bpy.ops.object.join();objs[0].name='Cabin__'+key
+    bpy.context.view_layer.objects.active=objs[0]
+    if len(objs)>1:bpy.ops.object.join()
+    objs[0].name='Cabin__'+key
 target=os.path.join(OUT,'cabin_furnishings.glb')
 bpy.ops.export_scene.gltf(filepath=target,export_format='GLB',export_yup=True,export_cameras=False,export_lights=False)
 raw=open(target,'rb').read();doc=json.loads(raw[20:20+struct.unpack_from('<I',raw,12)[0]])
 tri=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in root.children if o.type=='MESH')
 bounds={key:{'min':[min(p[i] for p in pts) for i in range(3)],'max':[max(p[i] for p in pts) for i in range(3)]} for key,pts in regions.items()}
-manifest={'revision':'0.1.16','original':True,'provenance':'Original procedural project geometry and fabric shader; no external meshes or fonts. Timber reuses the project licensed wood PBR; the separate original generated botanical illustration is documented in botanical_sources.json.','coordinates':'HearthHouse-local metres; Godot Y up','triangles':tri,'surfaces':sum(len(m['primitives']) for m in doc['meshes']),'materials':len(doc['materials']),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'region_bounds':bounds,'collision_shapes':0,'lights':0,'replaces_visual_only':['old canvas mattress','old white pillow'],'botanical_plate':{'file':'botanical_plate.png','source':'botanical_sources.json','display_size_m':[.62,.93],'position':[1.45,2.05,-3.803],'notes':'Original generated illustration supplied separately by main task; image is not modified by this generator.'},'notes':'Existing bed base/collider, stove/body/collider/fire/chimney, table and shelf remain. Bed-frame dressing stays against the solid existing base; no false open walkable space. Shelf supplies stand on existing boards. Stove details use <=0.11m front skin; no scene logic or added lights.'}
+manifest={'revision':'0.1.19','original':True,'provenance':'Original authored Blender geometry. Timber reuses project licensed weathered_planks PBR; botanical illustration provenance remains botanical_sources.json. No borrowed game assets.','coordinates':'HearthHouse-local metres; Godot Y up','triangles':tri,'surfaces':sum(len(m['primitives']) for m in doc['meshes']),'materials':len(doc['materials']),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'region_bounds':bounds,'collision_shapes':0,'lights':0,'replaces_visual_only':['old bed body, mattress and pillow','old table and desktop blocks','old shelf and all its boxes','interior _room_window_trim only; exterior glazing and muntins remain'],'integration':{'keep_existing_collision':['bed','table','stove','house walls and floor'],'new_cupboard_collision':{'center':[-0.25,1.12,-3.40],'size':[1.8,2.08,.72]},'clear_front_door_x':[-1.1,1.1],'floor_top_y':.09,'table_top_y':1.02,'curtains':'Four pairs; all outside original window clear centre; no cloth physics or transparency.'},'botanical_plate':{'file':'botanical_plate.png','source':'botanical_sources.json','display_size_m':[.62,.93],'position':[1.45,2.05,-3.803],'notes':'Image unchanged by this generator.'},'notes':'Complete replacement furniture and fixed curtain cloth. Shelf moved to rear centre to remove desk intersection. Original bed/table colliders retain their solid footprints; no deceptive walk-through gaps. No lights, animation or physics added by this asset. Native visual acceptance remains separate.'}
 with open(os.path.join(OUT,'manifest.json'),'w',encoding='utf-8') as f:json.dump(manifest,f,indent=2)
+cloth_check={'mattress_top_y':.82,'blanket_min_top_clearance_m':blanket_top_clearance,'folded_cuff_min_clearance_m':cuff_clearance,'blanket_top_vertices_checked':sum(1 for x,y,z in verts if -3.025<=z<=-1.775),'folded_cuff_vertices_checked':len(foldverts),'blanket_side_outside_mattress_edge_m':.020,'native_render_tested':False}
+with open(os.path.join(OUT,'cloth_clearance.json'),'w',encoding='utf-8') as f:json.dump(cloth_check,f,indent=2)
 print('CABIN_INTERIOR_MANIFEST',json.dumps(manifest))

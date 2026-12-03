@@ -29,6 +29,7 @@ var _wheel_roll := 0.0
 var _materials: Dictionary = {}
 var _noise_texture: Texture2D
 var _headlamp_lenses: Array[ShaderMaterial] = []
+var _speed_needle: Node3D
 var visual_budget: Dictionary = {}
 
 func setup() -> void:
@@ -44,6 +45,8 @@ func setup() -> void:
 	if not is_instance_valid(_body):
 		_build_fallback()
 	_apply_body_materials(_body)
+	_build_cabin_trim()
+	_build_speedometer()
 	for wheel_name in ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]:
 		var wheel := _body.find_child(wheel_name, true, false) as Node3D
 		var spin := _body.find_child(wheel_name + "_Spin", true, false) as Node3D
@@ -83,10 +86,15 @@ func _material(key: String, color: Color, metallic: float, roughness: float, glo
 		m.set_shader_parameter("base_roughness", roughness)
 		m.set_shader_parameter("emission_color", color)
 		m.set_shader_parameter("emission_strength", glow)
-		m.set_shader_parameter("wear_amount", 0.24 if key in ["olive", "paint_faded", "orange"] else 0.07)
-		m.set_shader_parameter("bump_amount", 0.00022 if key in ["rubber", "canvas", "seat"] else 0.00010)
-		m.set_shader_parameter("grain_scale", 5.2 if key in ["rubber", "canvas", "seat"] else 2.6)
-		m.set_shader_parameter("color_variation", 0.055 if key == "rubber" else 0.075)
+		m.set_shader_parameter("wear_amount", 0.16 if key in ["olive", "paint_faded", "orange"] else 0.04)
+		# Smooth paint has no embossed micro grain. The independent diagonal
+		# shadow artifact was diagnosed by native light-only comparisons.
+		m.set_shader_parameter("bump_amount", 0.00007 if key in ["canvas", "seat"] else 0.0)
+		m.set_shader_parameter("grain_scale", 1.1 if key in ["canvas", "seat"] else 1.0)
+		m.set_shader_parameter("color_variation", 0.025 if key in ["olive", "paint_faded", "orange"] else 0.035)
+		m.set_shader_parameter("surface_specular", 0.22 if key in ["rubber", "canvas", "seat"] else 0.42)
+		m.set_shader_parameter("cloth_surface", key in ["canvas", "seat"])
+		m.set_shader_parameter("seat_surface", key == "seat")
 		m.set_shader_parameter("rubber_surface", key == "rubber")
 	_materials[key] = m
 
@@ -98,20 +106,97 @@ func _make_materials() -> void:
 		if img:
 			img.generate_mipmaps()
 			_noise_texture = ImageTexture.create_from_image(img)
-	_material("olive", Color("#606b58"), 0.10, 0.43)
-	_material("paint_faded", Color("#737c65"), 0.08, 0.46)
-	_material("steel", Color("#353d3c"), 0.75, 0.42)
-	_material("edge", Color("#87918f"), 0.82, 0.34)
+	_material("olive", Color("#636e59"), 0.0, 0.40)
+	_material("paint_faded", Color("#778069"), 0.0, 0.48)
+	_material("steel", Color("#414947"), 0.85, 0.36)
+	_material("edge", Color("#9ba4a0"), 0.90, 0.29)
 	_material("rubber", Color("#202421"), 0.0, 0.86)
-	_material("orange", Color("#a76532"), 0.10, 0.49)
+	_material("orange", Color("#a76532"), 0.0, 0.47)
 	_material("canvas", Color("#63664e"), 0.0, 0.93)
-	_material("seat", Color("#303832"), 0.0, 0.96)
+	_material("seat", Color("#58594d"), 0.0, 0.91)
+	_material("cab_liner", Color("#8b8777"), 0.0, 0.82)
+	_material("cab_binding", Color("#45483f"), 0.0, 0.64)
 	_material("glass", Color("#314b55"), 0.08, 0.14)
 	_material("headlamp", Color("#c8bd92"), 0.05, 0.22)
 	_material("tail", Color("#65251e"), 0.08, 0.29, 0.08)
 	_material("markings", Color("#d0c9a9"), 0.02, 0.74)
 	_material("light", Color(1.0, 0.79, 0.40), 0.0, 0.3, 1.15)
 	_material("charge", Color(0.07, 0.68, 0.88), 0.0, 0.2, 1.8)
+	for key in ["cab_liner", "cab_binding"]:
+		_materials[key].set_shader_parameter("wear_amount", 0.0)
+		_materials[key].set_shader_parameter("surface_specular", 0.26)
+		_materials[key].set_shader_parameter("dirt_amount", 0.0)
+
+func _build_cabin_trim() -> void:
+	# Interior-only, physical trim. No luminous fill, changed glass tint or lights.
+	# Keep clear of the original seat, driver, instruments and window openings.
+	var interior := _pivot("CabinInterior", self, Vector3.ZERO)
+	for side in [-1.0, 1.0]:
+		_beveled_trim(interior, Vector3(side * 0.435, 1.725, -0.65), Vector3(0.79, 0.84, 0.024), "cab_liner", 0.025)
+		var pad := _beveled_trim(interior, Vector3(side * 0.902, 1.385, -1.16), Vector3(0.73, 0.36, 0.024), "cab_liner", 0.035)
+		pad.rotation.y = PI * 0.5
+		var grip := _beveled_trim(interior, Vector3(side * 0.868, 1.535, -1.22), Vector3(0.24, 0.048, 0.042), "cab_binding", 0.014)
+		grip.rotation.y = PI * 0.5
+		var pocket := _beveled_trim(interior, Vector3(side * 0.88, 1.295, -1.15), Vector3(0.42, 0.13, 0.035), "cab_binding", 0.016)
+		pocket.rotation.y = PI * 0.5
+		for height in [1.36, 2.09]:
+			var fastener := _cylinder("LinerFastener", interior, Vector3(side * 0.77, height, -0.665), 0.007, 0.004, "edge", Vector3.FORWARD)
+			(fastener.mesh as CylinderMesh).radial_segments = 8
+
+func _trim_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, outward: Vector3) -> void:
+	# Godot uses clockwise front faces; normals point away from the closed panel.
+	var vertices := [a, c, b] if (b-a).cross(c-a).dot(outward) > 0.0 else [a, b, c]
+	for point: Vector3 in vertices:
+		surface.set_normal(outward)
+		surface.add_vertex(point)
+
+func _beveled_trim(parent: Node3D, position: Vector3, size: Vector3, key: String, corner: float) -> MeshInstance3D:
+	# Closed bevelled extrusion, 64 triangles. Material batches are merged once.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half := size * 0.5
+	var bevel := minf(0.004, half.z * 0.45)
+	var rings: Array[PackedVector3Array] = []
+	for band in range(4):
+		var inset := bevel if band in [0, 3] else 0.0
+		var z: float = [-half.z, -half.z+bevel, half.z-bevel, half.z][band]
+		var x := half.x-inset
+		var y := half.y-inset
+		var radius := minf(corner, minf(x,y)*0.8)
+		var ring := PackedVector3Array([
+			Vector3(-x+radius,-y,z),Vector3(x-radius,-y,z),Vector3(x,-y+radius,z),Vector3(x,y-radius,z),
+			Vector3(x-radius,y,z),Vector3(-x+radius,y,z),Vector3(-x,y-radius,z),Vector3(-x,-y+radius,z)])
+		rings.append(ring)
+	for band in range(3):
+		for edge in range(8):
+			var next := (edge+1)%8
+			var a := rings[band][edge]
+			var b := rings[band][next]
+			var c := rings[band+1][next]
+			var d := rings[band+1][edge]
+			var normal := (b-a).cross(c-a).normalized()
+			if normal.dot((a+b+c+d)*0.25) < 0.0: normal = -normal
+			_trim_triangle(surface,a,b,c,normal)
+			_trim_triangle(surface,a,c,d,normal)
+	for cap in [0,3]:
+		var normal := Vector3.FORWARD if cap == 0 else Vector3.BACK
+		var center := Vector3(0,0,rings[cap][0].z)
+		for edge in range(8):
+			_trim_triangle(surface,center,rings[cap][edge],rings[cap][(edge+1)%8],normal)
+	var item := MeshInstance3D.new()
+	item.name = "CabinTrim"
+	item.mesh = surface.commit()
+	item.material_override = _materials[key]
+	parent.add_child(item)
+	item.position = position
+	return item
+
+func _build_speedometer() -> void:
+	# The speed dial is behind the wheel, inside the original dashboard envelope.
+	# One rigid needle follows the existing authoritative speed argument; no new
+	# timer, process callback, light or instrument simulation is introduced.
+	_speed_needle = _pivot("SpeedometerNeedle", self, Vector3(-0.43, 1.60, -1.633))
+	_box("SpeedometerPointer", _speed_needle, Vector3(0,0.018,0), Vector3(0.0035,0.042,0.002), "orange")
 
 func _rest_transform(node: Node3D) -> Transform3D:
 	var result := Transform3D.IDENTITY
@@ -132,11 +217,14 @@ func _apply_body_materials(node: Node3D) -> void:
 	var dirt := {"olive":0.36,"paint_faded":0.22,"steel":0.28,"edge":0.18,"rubber":0.24,"orange":0.15,"canvas":0.04,"seat":0.0,"headlamp":0.04,"tail":0.07,"markings":0.16}
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
+		var only_glazing := mi.mesh.get_surface_count() > 0
 		for surface in range(mi.mesh.get_surface_count()):
 			var source := mi.mesh.surface_get_material(surface)
 			if not source or not names.has(source.resource_name):
+				only_glazing = false
 				continue
 			var key: String = names[source.resource_name]
+			only_glazing = only_glazing and key == "glass"
 			var improved := _materials[key].duplicate() as ShaderMaterial
 			improved.resource_name = "Vehicle " + key
 			improved.set_shader_parameter("rest_pose", _rest_transform(mi))
@@ -148,6 +236,10 @@ func _apply_body_materials(node: Node3D) -> void:
 			if key == "headlamp":
 				improved.set_shader_parameter("emission_color", Color(1.0, 0.82, 0.53))
 				_headlamp_lenses.append(improved)
+		# A clear pane must not become an opaque blocker in the sun shadow pass.
+		# The imported glazing is its own mesh; mixed/opaque meshes retain shadows.
+		if only_glazing:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for child in node.get_children():
 		if child is Node3D:
 			_apply_body_materials(child)
@@ -321,6 +413,7 @@ func update_visual(delta: float, speed: float, steer: float, deployment: float, 
 	if not _ready_once:
 		return
 	var d := smoothstep(0.0, 1.0, clampf(deployment, 0.0, 1.0))
+	_speed_needle.rotation.z = deg_to_rad(135.0 - clampf(absf(speed) * 3.6 / 120.0, 0.0, 1.0) * 270.0)
 	_wheel_roll = fmod(_wheel_roll - speed * maxf(delta, 0.0) / WHEEL_RADIUS, TAU)
 	for i in range(_wheels.size()):
 		_wheels[i].rotation.y = clampf(steer, -1.0, 1.0) * 0.46 if i < 2 else 0.0

@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Pure simulation contracts. Scene proximity, cancellable timers and placement input are separate tests.
 
 const Simulation = preload("res://scripts/simulation.gd")
@@ -40,7 +42,7 @@ func snapshot(sim) -> Dictionary:
 	return value
 
 func stocked():
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	for resource in ["S","M","E","P"]:
 		check(sim.collect("A", resource, int(sim.state.sites.A.remaining[resource])).ok, "fixture uses actual recovered material: " + resource)
 	check(sim.unload().ok, "fixture unloads recovered materials")
@@ -105,7 +107,7 @@ func _test_placement() -> void:
 	before = snapshot(sim)
 	check(not sim.remove_facility("fuel_rack").ok and snapshot(sim) == before, "repeated removal cannot mint materials")
 	check(sim.build_facility("fuel_rack",Vector2i(13,1),1).ok, "removed facility can be placed elsewhere")
-	var poor = Simulation.new()
+	var poor = LegacyFixture.new_sim()
 	poor.state.materials = {"S":0,"M":0,"E":0,"P":0}
 	before = poor.state.duplicate(true)
 	check(poor.facility_placement_error("service_bench",Vector2i(10,0),0).is_empty(), "placement query ignores affordability")
@@ -126,7 +128,7 @@ func _without_message(value: Dictionary) -> Dictionary:
 	return copy
 
 func _test_fuel() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	var before: Dictionary = snapshot(sim)
 	check(not sim.pack_fuel().ok and snapshot(sim) == before, "fuel packing requires an installed rack")
 	check(sim.build_facility("fuel_rack",Vector2i(10,0)).ok, "starting materials can construct rack without mandatory upgrades")
@@ -157,7 +159,7 @@ func _test_fuel() -> void:
 	near(fuel_total(sim),total,"partial stock transfer conserves fuel")
 	before = snapshot(sim)
 	check(not sim.pack_fuel().ok and snapshot(sim) == before, "empty base stock does not create cargo fuel")
-	var heavy = Simulation.new()
+	var heavy = LegacyFixture.new_sim()
 	check(heavy.build_facility("fuel_rack",Vector2i(10,0)).ok, "capacity rack fixture")
 	check(heavy.prepare_site("C").ok and heavy.collect("C","unique").ok, "capacity fixture carries actual machine")
 	for spec in [["S",18],["M",5],["E",2]]:
@@ -173,7 +175,7 @@ func _test_fuel() -> void:
 	check(heavy.remove_facility("fuel_rack").ok,"loaded fuel rack can be dismantled")
 	near(heavy.state.cargo.F,2.0,"dismantling does not erase already packed fuel")
 	near(fuel_total(heavy),total,"dismantling cannot refund fuel again")
-	var configured = Simulation.new()
+	var configured = LegacyFixture.new_sim()
 	check(configured.build_facility("fuel_rack",Vector2i(10,0)).ok,"configured fuel mass fixture")
 	configured.balance.resources.F.kg = 0.5
 	check(configured.pack_fuel(0.125).ok,"fractional positive quantities are supported")
@@ -182,7 +184,7 @@ func _test_fuel() -> void:
 
 func _test_portable() -> void:
 	for at_base in [true,false]:
-		var sim = Simulation.new()
+		var sim = LegacyFixture.new_sim()
 		check(sim.collect("A","F",20).ok,"portable refuelling uses collected cargo")
 		sim.state.at_base = at_base
 		var reserve: float = sim.state.base_fuel
@@ -197,7 +199,7 @@ func _test_portable() -> void:
 		near(fuel_total(sim),total,"portable refuel conserves all fuel")
 		var before: Dictionary = snapshot(sim)
 		check(not sim.refuel_portable().ok and snapshot(sim) == before,"full portable refuel does not consume more")
-	var partial = Simulation.new()
+	var partial = LegacyFixture.new_sim()
 	check(partial.collect("A","F",7).ok,"partial portable fixture")
 	partial.state.fuel = 79.5
 	var total := fuel_total(partial)
@@ -265,7 +267,7 @@ func _test_persistence() -> void:
 	check(sim.pack_fuel(5.25).ok,"saved facility cargo can be fractional")
 	var path := new_path("roundtrip")
 	check(sim.save_game(path),"facility state saves with schema one")
-	var restored = Simulation.new()
+	var restored = LegacyFixture.new_sim()
 	check(restored.load_game(path),"facility state reloads")
 	check(restored.has_facility("fuel_rack") and restored.has_facility("service_bench"),"both facility kinds persist")
 	near(restored.state.facilities.fuel_rack.cell[0],5,"saved fuel rack x persists")
@@ -274,7 +276,7 @@ func _test_persistence() -> void:
 	near(restored.state.cargo.F,5.25,"fractional reserved fuel persists")
 	var before: Dictionary = snapshot(restored)
 	check(not restored.build_facility("fuel_rack",Vector2i(10,0)).ok and snapshot(restored) == before,"reload cannot duplicate installed facility")
-	var old = Simulation.new()
+	var old = LegacyFixture.new_sim()
 	check(old.build_piece("post",Vector2i(-100,20)).ok,"legacy construction bounds fixture remains accepted")
 	old.state.erase("facilities")
 	var old_path := new_path("legacy")
@@ -283,7 +285,7 @@ func _test_persistence() -> void:
 	check(restored.load_game(old_path) and restored.state.facilities.is_empty(),"missing legacy facilities migrate to empty dictionary")
 	check(restored.state.buildings.size() == 1,"new facilities do not add restrictions to old construction records")
 	check(FileAccess.get_sha256(old_path) == digest,"legacy migration does not rewrite source file")
-	var fresh = Simulation.new()
+	var fresh = LegacyFixture.new_sim()
 	var invalid_values: Array = [
 		null,[],false,1,"{}", {"unknown":{"cell":[10,0],"rotation":0}},
 		{"fuel_rack":null},{"fuel_rack":[]},{"fuel_rack":{}},
@@ -310,7 +312,7 @@ func _test_persistence() -> void:
 		before = snapshot(restored)
 		check(not restored.load_game(invalid_path),"malformed explicit facility state is rejected")
 		check(snapshot(restored) == before,"failed facility load preserves live state")
-	var overlap = Simulation.new()
+	var overlap = LegacyFixture.new_sim()
 	check(overlap.build_piece("post",Vector2i(10,0)).ok,"post-overlap save fixture")
 	overlap.state.facilities = {"fuel_rack":{"cell":[10,0],"rotation":0}}
 	check(not overlap._valid_state(overlap.state),"validator rejects facility/post overlap")
@@ -331,7 +333,7 @@ func _test_persistence() -> void:
 	finished.append("persistence")
 
 func _test_upgrade_route() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	for site in ["A","B","C"]:
 		for resource in ["S","M","E","P","F"]:
 			check(sim.collect(site,resource,int(sim.state.sites[site].remaining[resource])).ok,"facility route collects original reward: %s/%s" % [site,resource])

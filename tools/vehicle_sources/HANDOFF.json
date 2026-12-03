@@ -1,0 +1,373 @@
+{
+  "updated_on": "2026-12-02",
+  "scope": "0.1.25当前交付入口见current_delivery；本文件早期候选/检查保留各自版本。整体美术仍在推进，唯一进度以docs/ai/STATE.json为准。",
+  "generation": {
+    "tool": "tools/generate_vehicle.py",
+    "command": "Blender --background --python tools/generate_vehicle.py",
+    "default_output": "evidence/vehicle-v0124-candidate-r1",
+    "explicit_output": "Blender --background --python tools/generate_vehicle.py -- --output <独立目录>",
+    "guard": "生成器拒绝 game/assets/vehicle 作为输出目录。先导出、验证，再由集成者显式复制候选。",
+    "reproducibility": "固定原始程序造型与 seed 294107；不要依赖候选证据目录作为输入。"
+  },
+  "frozen_candidate": {
+    "glb": "evidence/vehicle-v0124-candidate-r1/expedition_truck.glb",
+    "sha256": "efb32376d7b416591b52b0e11e05d986984f5df2ea733e41aff7e8827cbaac44",
+    "bytes": 2713556,
+    "triangles": 40622,
+    "meshes": 28,
+    "surfaces": 28,
+    "materials": 12,
+    "baseline_sha256": "418915d7eec68d1cbde2900c02e819f8a93aa0732eb5444d2831f58db601fd43",
+    "delta": "旧 35,792 三角增加 13.5%；静态材质/批次不变，运行时速度针另增 1 surface。"
+  },
+  "authored_changes": [
+    "油漆微凹凸为零，使用平整电介质涂层；金属、橡胶、布座分别控制反光。",
+    "单面双向可见玻璃取代双层透明壳，减细雨刷但保持位置。",
+    "坐垫与靠背中片、侧垫、接缝及圆滑头枕，保持原座椅包络。",
+    "仪表刻度和控制面板合并原静态材质；速度针直接使用既有 speed 参数，没有新定时器、碰撞或灯光。"
+  ],
+  "checks_executed": {
+    "exported_geometry": "tools/check_vehicle_candidate.py：65/65；evidence/vehicle-v0124-candidate-r1/geometry-contract.json。实际四轮顶点、轴、192 个方向盘点、全车包络不变。",
+    "interior": "导出前实际 post-bevel 网格包络：18 座椅部件在原包络；39 仪表部件后缘不越过 z=-1.624、上沿低于 1.68。",
+    "runtime_before_glb_integration": "game/tests/vehicle_closeup_test.gd：25/25；evidence/vehicle-closeup-v0124-material-stage.json。旧正式 GLB 加新材质与速度针。",
+    "texture": "新旧纹理 SHA256 均为 43920ab7f0c743a9d3c152c70216a1bdd5f2640110bd85311c8faf555a58d7f7。",
+    "runtime_after_glb_integration": "game/tests/vehicle_closeup_test.gd: 45/45; evidence/vehicle-closeup-v0124-seat-r2.json. Final active MeshInstance materials, existing articulation, actual speed needle; 56 surfaces / 46190 total triangles."
+  },
+  "remaining_acceptance": [
+    "本轮原生固定/连续动作和短程性能已有真实收据，入口见current_delivery；不代表逐帧人工或用户审美验收。",
+    "内衬、座椅和驾驶舱材料仍朴素，部分门内细节从固定窗外镜头受遮挡；用户审美尚未认可。",
+    "1080p短测仍有超过16.67ms的帧，尚不能称稳定60帧。16GB实机、长时游玩、真人本机/Mac Windows App输入未验收。"
+  ],
+  "license": "模型、贴图、刻度均为项目原创程序素材；本次没有加入外部图像、模型或新第三方许可。",
+  "research_reuse": {
+    "source": "D:/library data/inbox/fable52-browser-game-engineering-2026-11-12.md",
+    "applied": "材质同时约束底色/法线/粗糙度，固定场景与原几何合同；新增零件离线合批，速度仪表复用既有更新循环；将静态检查与原生逐帧验收分开。"
+  },
+  "production_integration": {
+    "by": "root",
+    "glb_sha256_verified": "efb32376d7b416591b52b0e11e05d986984f5df2ea733e41aff7e8827cbaac44",
+    "model_same_as_candidate": true,
+    "script_sha256": "4703494fdf2e174e97548e6b41ed4fced4db8880e234c352de9409df36381a15",
+    "surface_shader_sha256": "0ea2385c48cadc51865bf0a8a02800b3b74befdc8e7a3c06ad92d2ad857cd2cd",
+    "seat_r2_native": {
+      "status": "已审两张实际原生图，局部改善但目标未充分达到",
+      "observed": "车门大面积规则斜纹已消除。侧视可见头枕和靠背侧垫轮廓，正面副驾靠背中片有轻微暖色区分；整个驾驶舱和座椅仍偏暗，布料与外围材质层次并不鲜明，不能称已达到参考品质。正面脸部及双手仍可辨。",
+      "evidence": [
+        {
+          "file": "evidence/private-render-a24-baseline-final/baseline-driver-side.png",
+          "sha256": "51db649cccd4ccca67d109dddcdd4503ac3cb683387ad2efb902ca516f217e1f"
+        },
+        {
+          "file": "evidence/private-render-a24-baseline-final/baseline-driver-front.png",
+          "sha256": "13d6e7a5fd7057eeb65ed685eabdd9b695cd66fedf93435b7cecfe8a73e2648a"
+        }
+      ],
+      "limits": "上述两图是固定外置审核镜头，不能单独证明真实驾驶输入、连续动态或用户审美接受。root 已在 HUD 通知布局修复后完成最终 r2 驾驶录像和四组短程性能复测，回执见 root_final_acceptance；暗部与材质层次仍是后续目标。"
+    }
+  },
+  "diagonal_artifact_diagnosis": {
+    "cause": "Solar shadow path; not overwritten paint bump. Fixed-camera no-shadow diagnostic removes stripes on paint, rubber and metal together.",
+    "runtime_material_evidence": "evidence/vehicle-v0124-candidate-r1/runtime-material-probe.json",
+    "diagnostic_images": [
+      "evidence/private-render-a24-baseline-integrated-r1/baseline-driver-side.png",
+      "evidence/private-render-a24-baseline-diag-no-sun-shadow/baseline-driver-side.png",
+      "evidence/private-render-a24-baseline-normal22/baseline-driver-side.png"
+    ],
+    "root_fix": "已只读核对生产 game/scripts/world.gd：shadow_bias=0.035、shadow_normal_bias=2.2、太阳阴影开启。root已正式集成；本子任务未修改世界光照源码。",
+    "review": "normal22 yard, character front and driver front have no conspicuous new detached shadows at reviewed views; right boot partly obscured by grass. Not all-angle or dynamic acceptance.",
+    "engine_reference": "https://docs.godotengine.org/en/latest/tutorials/3d/lights_and_shadows.html#tweaking-shadow-bias",
+    "shader_change_warning": "Do not claim bump=0 removes native stripes. Static material tests cannot prove shadow correctness."
+  },
+  "historical_budget_boundary": "旧 geometry 检查的 38000 三角上限为历史；本轮独立几何合同 65/65、模型增加 13.5%，不得伪称旧检查通过。",
+  "root_final_acceptance": {
+    "status": "本轮 root 既有原生动态、性能与本地打包检查已完成；本次仅核对记录，未重跑原生。",
+    "summary": "evidence/A24-final-verification.json",
+    "motion_drive": {
+      "status": "已完成：HUD 通知布局修复后的最终 r2",
+      "frames": 466,
+      "checks": 13,
+      "video_sha256": "ca9368c86dc587aa54a6bb0dda845dde1419fa69bac78f82c04828da1c2ee208",
+      "receipts": [
+        "evidence/private-render-a24-motion-drive-final-r2/motion-render-review.json",
+        "evidence/private-render-a24-motion-drive-final-r2/motion-video-check.json",
+        "evidence/private-render-a24-motion-drive-final-r2/launcher.json"
+      ],
+      "visual_review": "evidence/player-v0124-native-motion-review.md",
+      "boundary": "实际连续原帧及关键帧抽查，不是每帧人工验收或真人输入验收。"
+    },
+    "performance": [
+      {
+        "resolution": "720",
+        "weather": "clear",
+        "checks": 44,
+        "sample_count": 840,
+        "p95_ms": 16.9,
+        "p99_ms": 17.025,
+        "max_ms": 17.302,
+        "frames_over_33_ms": 0,
+        "status": "已完成：root 原生短程驾驶最终 r2",
+        "receipts": [
+          "evidence/private-render-a24-driving-clear-720-final-r2/driving-render-review.json",
+          "evidence/private-render-a24-driving-clear-720-final-r2/launcher.json"
+        ]
+      },
+      {
+        "resolution": "720",
+        "weather": "storm",
+        "checks": 44,
+        "sample_count": 841,
+        "p95_ms": 16.88,
+        "p99_ms": 16.993,
+        "max_ms": 17.318,
+        "frames_over_33_ms": 0,
+        "status": "已完成：root 原生短程驾驶最终 r2",
+        "receipts": [
+          "evidence/private-render-a24-driving-storm-720-final-r2/driving-render-review.json",
+          "evidence/private-render-a24-driving-storm-720-final-r2/launcher.json"
+        ]
+      },
+      {
+        "resolution": "1080",
+        "weather": "clear",
+        "checks": 44,
+        "sample_count": 742,
+        "p95_ms": 20.917,
+        "p99_ms": 22.39,
+        "max_ms": 28.215,
+        "frames_over_33_ms": 0,
+        "status": "已完成：root 原生短程驾驶最终 r2",
+        "receipts": [
+          "evidence/private-render-a24-driving-clear-1080-final-r2/driving-render-review.json",
+          "evidence/private-render-a24-driving-clear-1080-final-r2/launcher.json"
+        ]
+      },
+      {
+        "resolution": "1080",
+        "weather": "storm",
+        "checks": 44,
+        "sample_count": 737,
+        "p95_ms": 21.326,
+        "p99_ms": 22.423,
+        "max_ms": 29.726,
+        "frames_over_33_ms": 0,
+        "status": "已完成：root 原生短程驾驶最终 r2",
+        "receipts": [
+          "evidence/private-render-a24-driving-storm-1080-final-r2/driving-render-review.json",
+          "evidence/private-render-a24-driving-storm-1080-final-r2/launcher.json"
+        ]
+      }
+    ],
+    "performance_boundary": "AMD Radeon 核显、Compatibility、60 帧上限；每组 16 秒驾驶，前 2 秒预热单列。稳定段无 >33ms 帧，不代表启动/首次交互无长帧；1080p 未稳 60 帧。",
+    "local_delivery": {
+      "version": "0.1.24",
+      "package": "归途-可玩原型-0.1.24-Windows.zip",
+      "package_sha256": "d4c2bb3898c61973a491601e1f6ad386d75b1b999d4967afcb5cd79180222440",
+      "exported_title_checks": 23,
+      "portable_runtime": "evidence/portable-v0124-runtime.json"
+    },
+    "not_user_visual_acceptance": true,
+    "not_github_release": true
+  },
+  "iteration_0_1_25": {
+    "implementation": "仅 vehicle_visual.gd、vehicle_surface.gdshader 与新增定向测试；正式 GLB、glass shader、世界灯光、人物、HUD、输入和守护未修改。",
+    "glass_cause": {
+      "finding": "root 固定原机位 ALPHA=0 诊断与仅关闭玻璃 MeshInstance 投影均恢复驾驶员右肩/右手直射光，脸部近似不变。透明窗参与了不透明遮光；并非需要全局提亮。",
+      "before": "evidence/private-render-a25-baseline-v0124",
+      "diagnostic": "evidence/private-render-a25-baseline-no-glass-diagnostic",
+      "glass_only_fix": "evidence/private-render-a25-baseline-glass-shadow-off",
+      "production_fix": "仅所有表面均为玻璃的独立 imported MeshInstance 关闭投影；27 个不透明车体网格保持投影，不改 alpha、色值或车顶遮挡。",
+      "normal_review": "已查官方 Godot 4.6 GLES3 等价源码，cull_disabled 在用户 fragment 前翻转背面 NORMAL；结合此前本机行为保持当前玻璃法线，不二次翻面。本项不是本机整个 4.7.2 二进制源码审计。",
+      "normal_source": "https://raw.githubusercontent.com/godotengine/godot/4.6/drivers/gles3/storage/material_storage.cpp"
+    },
+    "physical_trim": {
+      "description": "后壁两块封闭倒角内衬、侧门内垫、扶手与储物口、局部扣件；造型均原创，沿用已有材质制作链，无新增外部素材。",
+      "added_surfaces": 3,
+      "added_triangles": 896,
+      "total_runtime_surfaces": 59,
+      "total_runtime_triangles": 47086,
+      "envelope": "实际顶点仅在背墙与下门板范围，避开原人物/座椅/方向盘/仪表/车窗。",
+      "lights_added": 0,
+      "emissive_fill": false
+    },
+    "seat": "匹配现有坐标与表面法线的头枕织物面、中心垫横向压缝、包边；中心布面/侧垫分别控制粗糙度。GLB 与座椅包络不变。",
+    "checks": [
+      {
+        "report": "evidence/vehicle-cabin-v0125-r1.json",
+        "passed": 41,
+        "total": 41,
+        "scope": "实际 imported 阴影标记、合批后顶点/法线/预算/材质，无 GPU 像素验收。"
+      },
+      {
+        "report": "evidence/vehicle-closeup-v0125-r1.json",
+        "passed": 45,
+        "total": 45,
+        "scope": "实际材质覆盖、车轮关节及真实车速针，无原生视觉/性能结论。"
+      }
+    ],
+    "source_sha256": {
+      "game/scripts/vehicle_visual.gd": "372c279872e7b6b80931d8b93ad598cc5146df2103e19ed117cc7e7afb6f60ba",
+      "game/assets/vehicle/vehicle_surface.gdshader": "9cb7842ba9a0211fad5856000b696b23940d1ac57f9b895c0db9b08cf49002f9",
+      "game/assets/vehicle/vehicle_glass.gdshader": "205a0f618bd20039f27db04c87701ad4658936b750b3a9aa9e6fd35f3f02f169",
+      "game/assets/vehicle/expedition_truck.glb": "efb32376d7b416591b52b0e11e05d986984f5df2ea733e41aff7e8827cbaac44",
+      "game/tests/vehicle_cabin_test.gd": "fa44ef67f0e0329dc2e1ed88b981f498d4ff63817fc5b9dc06ea8c7d60d6d885"
+    },
+    "native_review": {
+      "review": "evidence/vehicle-v0125-native-review.md",
+      "report": "evidence/private-render-a25-baseline-material-cabin-r1/baseline-render-review.json",
+      "native_checks": 22,
+      "images_reviewed": [
+        {
+          "file": "evidence/private-render-a25-baseline-material-cabin-r1/baseline-driver-front.png",
+          "sha256": "9ac5645e85ad584d942e536998cf4191d9f0845b634d301f53e54f60a471d46f"
+        },
+        {
+          "file": "evidence/private-render-a25-baseline-material-cabin-r1/baseline-driver-side.png",
+          "sha256": "f7a9edc59e04c14149ceee7c34126f4d4924ddfa41aa8d45d221176e70e257f0"
+        },
+        {
+          "file": "evidence/private-render-a25-baseline-material-cabin-r1/baseline-character-threequarter.png",
+          "sha256": "cefedfdc49d84650b146160cf2bbc6e813c90b911666f98578146ec122d6c696"
+        }
+      ],
+      "visible_improvement": "副驾头枕织物面/包边、背垫中央/侧垫可区分，下部横压缝较细但可辨；后墙内衬边界与扣件可见，玻璃单独关影恢复右肩/手日照。",
+      "limitations": "后墙仍平整朴素，细缝不足以称精细材质。门内扶手/储物口被门槛遮挡，待实际驾驶角度复核。人物服装另有材质改动，不把整体明度提升都归功车辆。固定图不是动态/帧时或用户审美验收。"
+    }
+  },
+  "current_delivery": {
+    "version": "0.1.25",
+    "scope": "本地迭代交付，非整体美术或用户审美验收；本文件较早版本字段是历史记录。",
+    "release_notes": "docs/releases/0.1.25.md",
+    "verification": "evidence/A25-final-verification.json",
+    "state_authority": "docs/ai/STATE.json",
+    "actual_images": "art/reference/v0.1.25/actual/manifest.json",
+    "package": "dist/归途-可玩原型-0.1.25-Windows.zip",
+    "package_sha256": "7b163f9e73db267f34f00941ac49a6473780b28a2dc8c439465ffec1f67a393a",
+    "motion": [
+      {
+        "kind": "walk",
+        "directory": "evidence/private-render-a25-motion-walk-final",
+        "frames": 301,
+        "checks": 12,
+        "video_sha256": "b557036d2308dadd6857992ae478e4f77f09c08aec19ac4b4f7c9e88d9991c64"
+      },
+      {
+        "kind": "look",
+        "directory": "evidence/private-render-a25-motion-look-final",
+        "frames": 301,
+        "checks": 15,
+        "video_sha256": "e2baec3c088df483948fe887b716610a6fdc5b78c0c31d4d0012c4160ae31a75"
+      },
+      {
+        "kind": "drive",
+        "directory": "evidence/private-render-a25-motion-drive-final-r2",
+        "frames": 466,
+        "checks": 13,
+        "video_sha256": "3e53080ee224b6db07a003947ce69b6b9f83c9a4d8e869a559493d3df020e285"
+      }
+    ],
+    "performance": [
+      {
+        "directory": "evidence/private-render-a25-driving-clear-720-final-r3",
+        "resolution": "720",
+        "weather": "clear",
+        "checks": 44,
+        "sample_count": 840,
+        "p95_ms": 16.871,
+        "p99_ms": 16.982,
+        "max_ms": 17.196,
+        "frames_over_33_ms": 0,
+        "lifecycle_phase_max_ms": {
+          "drive": 17.193,
+          "drive_warmup": 16.938,
+          "first_deploy": 16.629,
+          "first_enter_vehicle": 18.391,
+          "first_stow": 16.647,
+          "startup": 1945.328,
+          "walk_to_vehicle": 45.004
+        },
+        "lifecycle_max_ms": 1945.328,
+        "process_working_set_bytes": 1006551040,
+        "process_private_bytes": 1418690560,
+        "disconnected_private_desktop": true,
+        "input_isolation_basis": "WTSDisconnected; randomized explicit private desktop; no switch API; input desktop unobserved; runtime probe every 200ms"
+      },
+      {
+        "directory": "evidence/private-render-a25-driving-storm-720-final",
+        "resolution": "720",
+        "weather": "storm",
+        "checks": 44,
+        "sample_count": 840,
+        "p95_ms": 16.888,
+        "p99_ms": 17.015,
+        "max_ms": 17.382,
+        "frames_over_33_ms": 0,
+        "lifecycle_phase_max_ms": {
+          "drive": 17.366,
+          "drive_warmup": 17.681,
+          "first_deploy": 16.551,
+          "first_enter_vehicle": 18.518,
+          "first_stow": 16.824,
+          "startup": 2015.568,
+          "walk_to_vehicle": 43.867
+        },
+        "lifecycle_max_ms": 2015.568,
+        "process_working_set_bytes": 1004326912,
+        "process_private_bytes": 1414635520,
+        "disconnected_private_desktop": true,
+        "input_isolation_basis": "WTSDisconnected; randomized explicit private desktop; no switch API; input desktop unobserved; runtime probe every 200ms"
+      },
+      {
+        "directory": "evidence/private-render-a25-driving-clear-1080-final",
+        "resolution": "1080",
+        "weather": "clear",
+        "checks": 44,
+        "sample_count": 667,
+        "p95_ms": 26.282,
+        "p99_ms": 30.988,
+        "max_ms": 33.917,
+        "frames_over_33_ms": 1,
+        "lifecycle_phase_max_ms": {
+          "drive": 33.919,
+          "drive_warmup": 24.536,
+          "first_deploy": 20.765,
+          "first_enter_vehicle": 20.126,
+          "first_stow": 20.098,
+          "startup": 1931.009,
+          "walk_to_vehicle": 72.006
+        },
+        "lifecycle_max_ms": 1931.009,
+        "process_working_set_bytes": 1014878208,
+        "process_private_bytes": 1544667136,
+        "disconnected_private_desktop": true,
+        "input_isolation_basis": "WTSDisconnected; randomized explicit private desktop; no switch API; input desktop unobserved; runtime probe every 200ms"
+      },
+      {
+        "directory": "evidence/private-render-a25-driving-storm-1080-final",
+        "resolution": "1080",
+        "weather": "storm",
+        "checks": 44,
+        "sample_count": 706,
+        "p95_ms": 21.877,
+        "p99_ms": 22.671,
+        "max_ms": 32.791,
+        "frames_over_33_ms": 0,
+        "lifecycle_phase_max_ms": {
+          "drive": 32.789,
+          "drive_warmup": 27.877,
+          "first_deploy": 20.364,
+          "first_enter_vehicle": 22.05,
+          "first_stow": 19.827,
+          "startup": 2127.087,
+          "walk_to_vehicle": 76.118
+        },
+        "lifecycle_max_ms": 2127.087,
+        "process_working_set_bytes": 1007976448,
+        "process_private_bytes": 1545859072,
+        "disconnected_private_desktop": true,
+        "input_isolation_basis": "WTSDisconnected; randomized explicit private desktop; no switch API; input desktop unobserved; runtime probe every 200ms"
+      }
+    ],
+    "user_visual_acceptance": "not_reviewed",
+    "github_release": false
+  }
+}

@@ -57,6 +57,8 @@ func run()->void:
 	await test_model_and_input()
 	test_item_art()
 	await test_filters_and_update()
+	await test_disabled_details()
+	await test_shipping_first_screen()
 	await test_layouts()
 	await test_modal_lifecycle()
 	check(completed==["input","art","update","layout","lifecycle"],"every UI test section completes")
@@ -128,7 +130,7 @@ func test_item_art()->void:
 		check(art.get_script()==ART and art.kind in ART.KINDS,"card uses actual atlas art: "+id)
 	view.select_item("machine")
 	check(view.hero_art.get_script()==ART and view.hero_art.kind=="machine" and view.hero_art.inspection,"inspection uses the same real machine image")
-	check(view.hero_art.custom_minimum_size.y>=160,"inspection image has materially more space than old line icon")
+	check(view.hero_art.custom_minimum_size.y>=120,"inspection image retains useful size while description precedes it")
 	check(ART.atlas.get_instance_id()==shared_id,"switching inspection reuses one atlas resource")
 	view.select_item("food")
 	check(view.card_buttons.food.get_node("ItemArt").modulate==Color.WHITE,"stocked item art retains original material colors")
@@ -166,6 +168,62 @@ func test_filters_and_update()->void:
 
 func within(inner:Rect2,outer:Rect2)->bool:
 	return outer.grow(1).encloses(inner)
+
+func test_disabled_details()->void:
+	root.size=Vector2i(800,720)
+	view.select_category("all")
+	var model=fixture()
+	var reason:="请靠近工程车 6 米以内。当前系统已达到应急维修上限；需要返回养护站完整维修，库存不会提前扣除。"
+	model.items[1].actions[0].reason=reason
+	hud.show_inventory(model)
+	view.select_item("repair_kit")
+	await settle()
+	check(view.category_buttons.supplies.text=="补给  3","filter count is derived from actual item categories")
+	var reason_label:Label=view.reason_labels[0]
+	check(reason_label.text==reason and reason_label.visible,"full disabled reason remains readable text")
+	check(within(reason_label.get_global_rect(),hud.modal.get_global_rect()),"multi-line reason remains inside narrow modal")
+	check(not view.detail_scroll.is_ancestor_of(reason_label),"disabled reason stays with fixed operation rather than scrolling out of sight")
+	check(within(view.action_buttons[0].get_global_rect(),hud.modal.get_global_rect()),"disabled operation remains visible beside reason")
+	var before:=events.size()
+	view.card_buttons.repair_kit.grab_focus()
+	press(KEY_ENTER)
+	check(events.size()==before,"disabled operation cannot dispatch through keyboard")
+	model.items[1].actions[0].enabled=true
+	model.items[1].actions[0].reason=""
+	hud.show_inventory(model)
+	await settle()
+	check(view.selected_id=="repair_kit" and root.gui_get_focus_owner()==view.card_buttons.repair_kit,"availability refresh preserves selection and keyboard identity")
+	check(not view.reason_labels.any(func(label):return label.text==reason),"obsolete item reason is removed while independent base availability remains truthful")
+	var button:Button=view.action_buttons[0]
+	var fill:Color=button.get_theme_stylebox("normal").bg_color.srgb_to_linear()
+	var ink:Color=button.get_theme_color("font_color").srgb_to_linear()
+	var lum_fill:=fill.r*.2126+fill.g*.7152+fill.b*.0722
+	var lum_ink:=ink.r*.2126+ink.g*.7152+ink.b*.0722
+	check((maxf(lum_fill,lum_ink)+.05)/(minf(lum_fill,lum_ink)+.05)>=4.5,"enabled primary action has independently readable text contrast")
+
+func test_shipping_first_screen()->void:
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	root.content_scale_size=Vector2i(1440,810)
+	root.size=Vector2i(1280,720)
+	view.select_category("all")
+	var model:=fixture()
+	model.items=model.items.slice(0,7)
+	model.items[0].actions[0].enabled=false
+	model.items[0].actions[0].reason="食物与饮水充足，暂时无需使用。"
+	model.base_action.reason="返回养护站后可卸货、制作和整备。"
+	hud.show_inventory(model)
+	view.select_item("food")
+	await settle()
+	view.item_scroll.scroll_vertical=0
+	view.detail_scroll.scroll_vertical=0
+	await settle()
+	for id in view.visible_ids:
+		check(within(view.card_buttons[id].get_global_rect(),view.item_scroll.get_global_rect()),"shipping 720p shows complete card including second-row name: "+id)
+	check(within(view.description_label.get_global_rect(),view.detail_scroll.get_global_rect()),"shipping first screen exposes selected item description before image")
+	check(within(view.action_buttons[0].get_global_rect(),hud.modal.get_global_rect()),"shipping selected operation stays on screen")
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
+	root.content_scale_size=Vector2i.ZERO
+	await settle()
 
 func test_layouts()->void:
 	for dimensions in [Vector2i(1280,720),Vector2i(1280,800),Vector2i(800,720)]:

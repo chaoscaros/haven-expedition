@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Actual main/HUD callbacks and physics queries with teleported fixtures.
 ## Work advances in fixed 0.25 second steps; this is not driving or real-time survival acceptance.
 
@@ -46,6 +48,7 @@ func _run() -> void:
 	check(game.remote_look, "scene retains default remote look")
 	check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "headless test does not capture pointer")
 	game._on_action("new", null)
+	LegacyFixture.prepare_scene(game)
 	await _test_node_access()
 	await _test_preparation()
 	await _test_capacity_and_truck()
@@ -244,6 +247,7 @@ func _test_node_access() -> void:
 
 func _test_preparation() -> void:
 	game._on_action("new", null)
+	LegacyFixture.prepare_scene(game)
 	await visit("A", "unique")
 	var before: Dictionary = state_snapshot()
 	game._on_action("load_item", {"site":"A","resource":"unique","amount":1})
@@ -278,6 +282,7 @@ func _test_preparation() -> void:
 
 func _test_capacity_and_truck() -> void:
 	game._on_action("new", null)
+	LegacyFixture.prepare_scene(game)
 	await visit("A", "S")
 	game.truck.position = game.interact_points.A + Vector3(30,0.4,0)
 	var before: Dictionary = state_snapshot()
@@ -311,6 +316,7 @@ func _test_capacity_and_truck() -> void:
 
 func _test_full_route() -> void:
 	game._on_action("new", null)
+	LegacyFixture.prepare_scene(game)
 	for site in ["A", "B", "C"]:
 		for resource in ["S","M","E","P","F"]:
 			await load_resource(site, resource, EXPECTED[site][resource])
@@ -348,6 +354,7 @@ func _test_full_route() -> void:
 
 func _test_navigation() -> void:
 	game._on_action("new", null)
+	LegacyFixture.prepare_scene(game)
 	check(game._navigation_destination() == "A", "new journey uses automatic first destination")
 	game._show_map()
 	check(game.hud.modal_kind == "map" and game.hud.map_view.visible, "actual map displays")
@@ -365,6 +372,7 @@ func _test_navigation() -> void:
 	game._on_action("navigate", "not_a_site")
 	check(game._navigation_destination() == "base", "invalid navigation target is ignored")
 	game._on_action("new", null)
+	LegacyFixture.prepare_scene(game)
 	check(game.salvage_target.is_empty() and game.navigation_target.is_empty(), "new journey clears manual navigation")
 	finished_sections.append("navigation")
 
@@ -375,7 +383,7 @@ func _test_existing_save_readonly() -> void:
 		finished_sections.append("legacy")
 		return
 	var before := FileAccess.get_sha256(path)
-	var isolated = Simulation.new()
+	var isolated = LegacyFixture.new_sim()
 	check(isolated.load_game(path), "existing project slot1 loads read-only into a separate RefCounted simulation")
 	check(FileAccess.get_sha256(path) == before, "compatibility read leaves real save bytes unchanged")
 	for site in ["A","B","C"]:

@@ -108,7 +108,7 @@ func title_navigation_checks()->Dictionary:
 	check(game.title_scene.active and game.hud.modal_kind=="title" and game.hud.modal.visible,"initial title owns the presentation and world-pointer gate")
 	for ignored in range(60):await process_frame
 	check(game.hud.modal_kind=="title" and not game.started,"idle cold startup never opens restart confirmation or begins a run")
-	check(game.sim.state.elapsed==0.0 and game.sim.state.fuel==60.0,"title settling consumes no simulation time or fuel")
+	check(game.sim.state.elapsed==0.0 and game.sim.state.fuel==0.0,"title settling consumes no simulation time or fuel")
 	check(game.title_settle_frames>0 and game.title_settle_frames<=120 and game.truck.is_on_floor() and game.vehicle_support_valid,"initial title vehicle has actual bounded ground support")
 	var wheel_gaps:Array=[]
 	for wheel:Node3D in game.car_visual._wheels:
@@ -143,7 +143,7 @@ func title_navigation_checks()->Dictionary:
 	var original_light:Dictionary=game.title_scene._original_sun.duplicate(true)
 	game.hud.title_view.buttons["new"].pressed.emit()
 	check(game.started and not game.title_scene.active and not game.hud.modal.visible,"new journey exits title presentation")
-	check(game.player.position==Vector3(-3,0.35,18) and game.truck.position==Vector3(5,0.35,7),"title exit does not overwrite new-game actor positions")
+	check(game.player.position==Vector3(-3,0.35,18) and game.truck.position.is_equal_approx(game.opening_sites.truck_transform().origin) and not game.sim.vehicle_owned(),"title exit does not overwrite new-game actor positions")
 	check(game.camera.global_transform.is_equal_approx(original_camera.global_transform) and is_equal_approx(game.camera.fov,original_camera.fov),"title exit restores gameplay camera before gameplay updates")
 	check(game.daylight.rotation.is_equal_approx(original_light.rotation) and is_equal_approx(game.daylight.light_energy,original_light.light_energy),"title exit restores sun before gameplay weather updates")
 	tap_key(KEY_ESCAPE)
@@ -156,6 +156,7 @@ func title_navigation_checks()->Dictionary:
 	# return-to-title feature is implied by this setup.
 	game.started=false;game._show_title()
 	var isolated:="user://tests/title-flow-%d-%d/slot.json"%[OS.get_process_id(),Time.get_ticks_usec()]
+	preload("res://tests/legacy_fixture.gd").apply(game.sim)
 	game.sim.state["session"]={"player":[20,0.35,20],"truck":[10,0.35,20],"truck_yaw":0.4,"yaw":0.2,"pitch":-0.1,"driving":false,"deployed":false}
 	check(game.sim.save_game(isolated),"title load fixture saves only to isolated test path")
 	game.save_path=isolated;game._show_title();await process_frame

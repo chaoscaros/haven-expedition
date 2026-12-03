@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Pure preview queries and final atomic placement share one production guard.
 
 const Simulation = preload("res://scripts/simulation.gd")
@@ -38,7 +40,7 @@ func query(sim, kind: String, cell: Vector2i, rotation: int, expected: String) -
 		check(snapshot(sim) == resources, "rejected placement spends nothing and creates no piece")
 
 func _test_failures() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	var cell := Vector2i(12, 0)
 	sim.state.at_base = false
 	query(sim, "floor", cell, 0, "请回基地进入建造模式。")
@@ -61,7 +63,7 @@ func _test_failures() -> void:
 	completed.append("failures")
 
 func _test_placement() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	var initial_materials: Dictionary = sim.state.materials.duplicate()
 	var cell := Vector2i(12, 0)
 	query(sim, "floor", cell, -1, "")
@@ -81,7 +83,7 @@ func _test_placement() -> void:
 	completed.append("placement")
 
 func _test_facilities() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	var cell := Vector2i(12, 0)
 	check(sim.collect("A", "P", 4).ok and sim.unload().ok, "fixture recovers additional construction material")
 	check(sim.build_facility("fuel_rack", cell).ok, "fixture builds a real fuel rack")

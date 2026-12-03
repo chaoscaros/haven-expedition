@@ -3,6 +3,9 @@ extends RefCounted
 ## Deterministic simulation. Only explicit calls advance time; no scene dependency.
 
 const SCHEMA_VERSION := 1
+const CaravanModel = preload("res://scripts/caravan_model.gd")
+const OpeningModel = preload("res://scripts/opening_model.gd")
+const CaravanWeather = preload("res://scripts/weather_model.gd")
 const MATERIALS := ["S", "M", "E", "P"]
 const RESOURCES := ["S", "M", "E", "P", "F"]
 const UPGRADE_KEYS := ["G1", "G2", "workshop", "G3"]
@@ -16,6 +19,12 @@ const FACILITY_COSTS := {"fuel_rack":{"S":4,"P":4}, "service_bench":{"S":4,"M":1
 const FACILITY_LABELS := {"fuel_rack":"备用燃料架", "service_bench":"车辆养护台"}
 const MAX_EXPOSED_COLD_RATE := 10.0
 const MAX_SHELTER_REDUCTION := 0.65
+const SALVAGE_PLANS := {
+	"A":{"title":"建材回收", "reward":{"S":6,"P":12}, "seconds":18},
+	"B":{"title":"机械回收", "reward":{"S":6,"M":6}, "seconds":24},
+	"C":{"title":"电气回收", "reward":{"S":6,"M":2,"E":6}, "seconds":30}
+}
+const MAX_SALVAGE_COUNTER := 100000000
 
 var balance: Dictionary = {}
 var state: Dictionary = {}
@@ -29,14 +38,17 @@ func _init() -> void:
 func new_game() -> void:
 	var empty_cargo := {"S":0,"M":0,"E":0,"P":0,"F":0.0}
 	state = {
-		"materials":{"S":6,"M":1,"E":1,"P":4}, "base_fuel":40.0, "fuel":60.0,
+		"materials":{"S":2,"M":0,"E":0,"P":2}, "base_fuel":8.0, "fuel":0.0,
 		"cargo":empty_cargo, "cargo_unique":[], "stored_unique":[],
 		"upgrades":{"G1":false,"G2":false,"workshop":false,"G3":false},
 		"sites":{}, "stats":{"health":100.0,"warmth":100.0,"food":100.0,"water":100.0,"energy":100.0},
 		"vehicle":{"power":100.0,"mobility":100.0,"electrical":100.0},
-		"buildings":[], "facilities":{}, "repair_kits":2, "food_bundles":3, "heater_minutes":float(balance.base_heating.initial_minutes),
+		"buildings":[], "facilities":{}, "repair_kits":0, "food_bundles":2, "heater_minutes":float(balance.base_heating.initial_minutes),
 		"elapsed":0.0, "complete":false, "recovery_count":0, "next_building_id":1,
-		"at_base":true, "recovery_pending":false, "winch_cleared":false, "last_message":"住所、暖炉和工程车已就绪。先去近镇仓库寻找卷筒。"
+		"salvage_plan":{}, "salvage_completed":0, "next_salvage_id":1,
+		"caravan":CaravanModel.empty_state(),
+		"progression":OpeningModel.initial(), "backpack":OpeningModel.empty_pack(),
+		"at_base":true, "recovery_pending":false, "winch_cleared":false, "last_message":"先在养护站落脚，再步行寻找补给和手工具。废弃工地的工程车需要修复。"
 	}
 	for outing in balance.get("outings", []):
 		state.sites[outing.id] = {"remaining":outing.reward.duplicate(true), "unique_taken":false, "prepared":false}
@@ -58,33 +70,334 @@ func cargo_weight() -> float:
 		weight += float(state.cargo.get(resource, 0)) * float(balance.resources[resource].kg)
 	for unique in state.cargo_unique:
 		weight += _unique_weight(unique)
+	var plan: Dictionary = state.get("salvage_plan", {})
+	if plan.get("phase", "") == "loaded":
+		weight += _salvage_weight(str(plan.site))
 	return weight
 
 func cargo_capacity() -> float:
-	return 160.0 if state.upgrades.G2 else 120.0
+	return (160.0 if state.upgrades.G2 else 120.0) + CaravanModel.capacity_bonus(state.get("caravan", CaravanModel.empty_state()))
+
+func vehicle_owned() -> bool:
+	return OpeningModel.owned(state)
+
+func backpack_weight() -> float:
+	return OpeningModel.backpack_weight(state, balance.resources)
+
+func backpack_capacity() -> float:
+	return 20.0
+
+func weather_elapsed() -> float:
+	if OpeningModel.legacy(state): return float(state.elapsed)
+	if not state.progression.homecoming: return minf(120.0, float(state.elapsed))
+	return maxf(0.0, float(state.elapsed) - float(state.progression.weather_origin))
+
+func opening_action(command: String, payload: Dictionary = {}) -> Dictionary:
+	# Pure transactions never infer proximity from a submitted payload. The scene
+	# checks distance/parking/work before calling this entry point.
+	if not _valid_state(state): return _result(false, "当前进度数据异常，本次操作未改变物资。")
+	var before: Dictionary = state.duplicate(true)
+	var result := _opening_apply(command, payload)
+	if result.ok and not _valid_state(state):
+		state = before
+		return _result(false, "背包容量不足或进度冲突，物品仍留在原处；回家存放物资后再来。")
+	state.last_message = result.message
+	return result
+
+func _opening_apply(command: String, payload: Dictionary) -> Dictionary:
+	if not state.has("progression"):
+		state.progression = OpeningModel.initial(true)
+		state.backpack = OpeningModel.empty_pack()
+	var p: Dictionary = state.progression
+	match command:
+		"supply":
+			if p.supply_collected: return _result(false, "这趟出门已收过补给，请先回基地存放。")
+			for resource in OpeningModel.SUPPLY:
+				state.backpack[resource] += OpeningModel.SUPPLY[resource]
+			if int(state.food_bundles) < 6: state.food_bundles += 1
+			p.supply_collected = true
+			return _result(true, "近郊补给放入背包：回基地存放材料，食水留在随身包。以后缺油仍可徒步来取。")
+		"tools":
+			if p.tools: return _result(false, "手工具已经随身携带。")
+			p.tools = true
+			return _result(true, "已取得手工具和维修记录：废弃工地有一辆可修复的工程车。")
+		"power", "fuel_line", "starter":
+			if not p.tools: return _result(false, "需要先到林场棚取得手工具。")
+			if p.parts[command] or p.installed[command]: return _result(false, "这件专用组件已取得，不会重复生成。")
+			p.parts[command] = true
+			return _result(true, "%s已放进任务工具袋；不会被建造配方消耗，也不会在撤回时丢失。" % OpeningModel.PART_NAMES[command])
+		"diagnose":
+			if p.vehicle_owned: return _result(false, "工程车已经修复，可在基地维修保养。")
+			p.discovered = true
+			return _result(true, "检修记录：恢复供电、连接供油管路并装入启动油罐。三项可以一次带齐。")
+		"install":
+			var part := str(payload.get("part", ""))
+			if not OpeningModel.PARTS.has(part): return _result(false, "没有这个维修项目。")
+			if not p.discovered or not p.tools: return _result(false, "先检查车辆，并取得手工具。")
+			if p.installed[part]: return _result(false, "这一项已经安装，无需重复消耗。")
+			if not p.parts[part]: return _result(false, "尚未带来%s。" % OpeningModel.PART_NAMES[part])
+			p.parts[part] = false
+			p.installed[part] = true
+			return _result(true, "%s已安装，检修进度已保留。" % OpeningModel.PART_NAMES[part])
+		"start":
+			if p.vehicle_owned: return _result(false, "工程车已经属于你，不会重复领取启动燃料。")
+			for part in OpeningModel.PARTS:
+				if not p.installed[part]: return _result(false, "尚未完成%s安装。" % OpeningModel.PART_NAMES[part])
+			p.vehicle_owned = true
+			state.fuel = OpeningModel.START_FUEL
+			return _result(true, "工程车启动成功！现在可以驾驶回养护站；油箱有12点启动燃料，足够约365米的首次返程。")
+		"homecoming":
+			if not p.vehicle_owned or not state.at_base: return _result(false, "需要将工程车开回养护站。")
+			if p.homecoming: return _result(false, "主车已完成首次返家。")
+			p.homecoming = true
+			p.weather_origin = float(state.elapsed)
+			return _result(true, "工程车已回家。下一步运回近郊建材；天气预报：约6分钟后冷锋接近。")
+		"bulk":
+			if not p.vehicle_owned or not p.homecoming: return _result(false, "先修好工程车并完成首次返家。")
+			if p.bulk_collected: return _result(false, "这批近郊建材已经运走。")
+			var weight := 0.0
+			for resource in OpeningModel.BULK: weight += float(OpeningModel.BULK[resource]) * float(balance.resources[resource].kg)
+			if cargo_weight() + weight > cargo_capacity(): return _result(false, "货舱剩余载重不足，这批物资仍在现场。")
+			for resource in OpeningModel.BULK: state.cargo[resource] += OpeningModel.BULK[resource]
+			p.bulk_collected = true
+			return _result(true, "整批建材已装入主车货舱；回到基地卸货，用来扩建和安装绞盘。")
+		"release_trailer":
+			if not vehicle_owned() or not state.upgrades.G1: return _result(false, "先取得工程车，并在基地安装G1绞盘与拖挂接口。")
+			if state.caravan.starter_claimed: return _result(false, "首节车厢已回收。")
+			if p.trailer_released: return _result(false, "轮组已检查，固定装置已解除；将主车开到车厢附近挂接。")
+			p.trailer_released = true
+			return _result(true, "轮组检查完成，锚定已解除；现在可以挂接这节空车厢。")
+		"recover_trailer":
+			if not vehicle_owned() or not state.upgrades.G1 or not p.trailer_released: return _result(false, "先安装G1，再在现场检查并解除车厢固定。")
+			if state.caravan.starter_claimed: return _result(false, "首节车厢已经回收，不会重复生成。")
+			state.caravan.cars.append({"id":1,"floors":1,"attached":true,"deployed":false,"furniture":[]})
+			state.caravan.next_id = 2
+			state.caravan.starter_claimed = true
+			p.trailer_recovered = true
+			if state.get("session") is Dictionary: state.session.erase("caravan_poses")
+			return _result(true, "首节空车厢已挂接。将它拖回基地，就能布置床柜并展开侧舱。")
+		"trailer_home":
+			if not state.at_base or not p.trailer_recovered: return _result(false, "需要将首节车厢拖回基地。")
+			if p.trailer_home: return _result(false, "首节车厢已登记返家。")
+			p.trailer_home = true
+			return _result(true, "首节车厢已回家，基础装修与侧展已开放；工坊将解锁加层和追加车厢。")
+		"deposit":
+			if not state.at_base: return _result(false, "请回养护站存放背包材料。")
+			var deposited := false
+			for quantity in state.backpack.values(): deposited = deposited or float(quantity) > 0.0
+			for resource in MATERIALS:
+				state.materials[resource] += int(state.backpack[resource])
+				state.backpack[resource] = 0
+			state.base_fuel += float(state.backpack.F)
+			state.backpack.F = 0.0
+			p.supply_collected = false
+			_mark_opening_delivery(deposited)
+			return _result(true, "背包材料和桶装油已存入基地；手工具、修车组件和食水仍随身携带。")
+		"backpack_to_cargo", "cargo_to_backpack":
+			if not vehicle_owned(): return _result(false, "尚未取得主车，不能访问车辆货舱。")
+			var resource := str(payload.get("resource", ""))
+			var amount = payload.get("amount", 1)
+			if not RESOURCES.has(resource) or not _number(amount, 0.001, 100000000, resource != "F"): return _result(false, "请选择有效物品和数量。")
+			var source: Dictionary = state.backpack if command == "backpack_to_cargo" else state.cargo
+			var target: Dictionary = state.cargo if command == "backpack_to_cargo" else state.backpack
+			if float(source[resource]) < float(amount): return _result(false, "来源容器中物品不足。")
+			source[resource] -= amount
+			target[resource] += amount
+			return _result(true, "%s已在背包与车辆货舱之间转移。" % LABELS[resource])
+		"refuel_backpack":
+			if not vehicle_owned(): return _result(false, "先修复并启动工程车。")
+			var amount = payload.get("amount", 20.0)
+			if not _number(amount, 0.001, 80.0): return _result(false, "加油数量必须为0至80之间的有限数值。")
+			var transfer := minf(float(amount), minf(float(state.backpack.F), 80.0 - float(state.fuel)))
+			if transfer <= 0.0: return _result(false, "背包没有桶装油，或车辆油箱已满。")
+			state.backpack.F -= transfer
+			state.fuel += transfer
+			return _result(true, "已从背包向油箱补充%.1f点燃料。" % transfer)
+	return _result(false, "未知的探索操作。")
+
+func _mark_opening_delivery(delivered: bool) -> void:
+	if not delivered or OpeningModel.legacy(state) or not state.progression.bulk_collected:
+		return
+	# Retreat leaves the actual first haul in the field. Banking unrelated new
+	# supplies does not clear that return-and-recover objective.
+	for quantity in state.get("recovery_cache", {}).get("cargo", {}).values():
+		if float(quantity) > 0.0: return
+	state.progression.bulk_delivered = true
+
+func caravan_action(command: String, payload: Dictionary = {}) -> Dictionary:
+	# The scene owns parking, occupancy, proximity and deployment clearance.
+	# The model owns costs, persistent identity and no-loss capacity transactions.
+	if not _valid_state(state):
+		return _result(false, "当前数据异常，未修改车厢或物资。")
+	if not vehicle_owned(): return _result(false, "先探索并修复工程车，再回收车厢。")
+	if not OpeningModel.legacy(state):
+		if command == "claim": return _result(false, "首节车厢位于维修站B，需要现场解除固定并挂接。")
+		if not state.progression.trailer_home: return _result(false, "先将首节车厢拖回基地，开放装修和收展。")
+		if command in ["add", "floor"] and not state.upgrades.workshop: return _result(false, "需要先建立精密工坊，才能制造车厢或加建楼层。")
+	if command == "rest":
+		return _rest_in_caravan(payload)
+	var previous_count: int = state.get("caravan", CaravanModel.empty_state()).cars.size()
+	var result: Dictionary = CaravanModel.apply(state, command, payload, cargo_weight(), 160.0 if state.upgrades.G2 else 120.0)
+	if result.ok and previous_count != state.caravan.cars.size() and state.get("session") is Dictionary:
+		# A roster change invalidates the previous world snapshot. The scene supplies
+		# all current poses when saving; do not invent a transform in the pure model.
+		state.session.erase("caravan_poses")
+	state.last_message = result.message
+	return result
+
+func _rest_in_caravan(payload: Dictionary) -> Dictionary:
+	if not _number(payload.get("id"), 1, CaravanModel.MAX_ID, true):
+		return _result(false, "请选择有效车厢。")
+	var car: Dictionary = CaravanModel.get_car(state.get("caravan", CaravanModel.empty_state()), int(payload.id))
+	if car.is_empty() or not CaravanModel.has_furniture(car, "bed"):
+		return _result(false, "先在这节车厢安装一张折叠床。")
+	if not car.attached and not state.at_base:
+		return _result(false, "这节车厢停放在基地。")
+	if float(state.stats.energy) >= 100.0:
+		return _result(false, "精力充足，暂时不需要休息。")
+	if int(state.food_bundles) < 1:
+		return _result(false, "车厢休息需要1份补给；回到住所休息不需要补给。")
+	state.food_bundles -= 1
+	# Use bounded slices of the existing weather model so sleep crosses weather
+	# transitions naturally; sleeping in a carriage never grants home immunity.
+	for i in range(24):
+		var conditions: Dictionary = CaravanWeather.sample(weather_elapsed())
+		tick(5.0, {"at_base":bool(state.at_base), "heated":bool(car.attached), "cold_rate":conditions.cold_rate, "shelter_factor":0.65})
+		if float(state.stats.health) <= 0.0:
+			return _result(true, "休息途中失温昏倒，需要撤回住所；野外车厢并非安全基地。")
+	state.stats.energy = minf(100.0, float(state.stats.energy) + 25.0)
+	return _result(true, "在车厢休息2分钟，恢复精力25，消耗1份补给；燃料、天气与饥渴照常推进。")
 
 func get_objective() -> String:
+	return str(_objective().message)
+
+func objective_target() -> String:
+	return str(_objective().target)
+
+func _objective() -> Dictionary:
+	var opening := OpeningModel.objective(state)
+	if not opening.is_empty(): return opening
+	var plan: Dictionary = state.get("salvage_plan", {})
+	if plan.get("phase", "") == "loaded":
+		return {"target":"base", "message":"%s包已装车：回到基地工作台卸货，材料入库后本次计划完成。" % SALVAGE_PLANS[plan.site].title}
+	if not state.get("recovery_cache", {}).get("unique", []).is_empty():
+		return {"target":"cache", "message":"独特设备留在遗留物资处：开车取回，再返回基地卸货安装。"}
+	if not plan.is_empty():
+		var title: String = SALVAGE_PLANS[plan.site].title
+		match str(plan.phase):
+			"assigned": return {"target":str(plan.site), "message":"%s计划：前往%s的零件作业点，完成作业后将整包材料运回基地。" % [title, _outing(plan.site).place]}
+			"loaded": return {"target":"base", "message":"%s包已装车：回到基地工作台卸货，材料入库后本次计划完成。" % title}
+			"cached": return {"target":"cache", "message":"%s包留在遗留物资处：开车取回，再返回基地卸货。" % title}
+	if state.get("recovery_pending", false):
+		return {"target":"base", "message":"近郊应急物资已收好：步行返回基地，物资会自动入库。"}
 	if state.complete:
-		return "工坊与效率改装已完成，继续建设你的避风港。"
+		return {"target":"base", "message":"工坊与效率改装已完成。在基地选择建材、机械或电气回收计划，继续扩建和整备避风港。"}
 	if state.upgrades.workshop:
-		return "在精密工坊制作 G3 效率改装，驾驶油耗降低15%。"
+		return _upgrade_objective("在精密工坊制作 G3 效率改装，驾驶油耗降低15%。", "G3")
 	if state.stored_unique.has("machine"):
-		return "机床已运回：在基地选择位置建立精密工坊，随后制作 G3。"
+		return _upgrade_objective("机床已运回：在基地选择位置建立精密工坊，随后制作 G3。", "workshop")
 	if state.cargo_unique.has("machine"):
-		return "将机床运回基地并卸货，建立精密工坊；G2 仍可稍后安装。"
+		return {"target":"base", "message":"将机床运回基地并卸货，建立精密工坊；G2 仍可稍后安装。"}
 	if state.cargo_unique.has("winch_drum"):
-		return "绞盘卷筒已装车：回到基地卸货，然后在工作台安装 G1。"
+		return {"target":"base", "message":"绞盘卷筒已装车：回到基地卸货，然后在工作台安装 G1。"}
 	if state.stored_unique.has("winch_drum"):
-		return "绞盘卷筒已入库：在基地工作台安装 G1。"
+		return _upgrade_objective("绞盘卷筒已入库：在基地工作台安装 G1。", "G1")
 	if state.cargo_unique.has("electric_hoist"):
-		return "电动葫芦已装车：回到基地卸货，然后在工作台安装 G2。"
+		return {"target":"base", "message":"电动葫芦已装车：回到基地卸货，然后在工作台安装 G2。"}
 	if state.stored_unique.has("electric_hoist"):
-		return "电动葫芦已入库：在基地工作台安装 G2。"
+		return _upgrade_objective("电动葫芦已入库：在基地工作台安装 G2。", "G2")
 	if not state.upgrades.G1:
-		return "前往近镇仓库 A，带回绞盘卷筒并安装 G1。"
+		return {"target":"A", "message":"前往近镇仓库 A，带回绞盘卷筒并安装 G1。"}
 	if not state.upgrades.G2:
-		return "前往山坡维修站 B，带回葫芦并安装 G2；也可用手动坡板提前搬运机床。"
-	return "前往旧工业场 C，将机床运回基地建立精密工坊。"
+		return {"target":"B", "message":"前往山坡维修站 B，带回葫芦并安装 G2；也可用手动坡板提前搬运机床。"}
+	return {"target":"C", "message":"前往旧工业场 C，将机床运回基地建立精密工坊。"}
+
+func _upgrade_objective(message: String, recipe: String) -> Dictionary:
+	var shortage: Dictionary = {}
+	for resource in MATERIALS:
+		var needed := int(balance.recipes[recipe].cost.get(resource, 0)) - int(state.materials[resource])
+		if needed > 0:
+			shortage[resource] = needed
+	if shortage.is_empty():
+		return {"target":"base", "message":message}
+	var carried := false
+	for resource in shortage:
+		carried = carried or int(state.cargo[resource]) > 0
+	return {"target":"base" if carried else "recovery", "message":message + " 还缺" + _cost_text(shortage) + ("；先卸下货舱材料，仍不足可走近郊回收补齐。" if carried else "；可走近郊回收补齐，不需要车辆。")}
+
+func _salvage_weight(site: String) -> float:
+	var weight := 0.0
+	for resource in SALVAGE_PLANS[site].reward:
+		weight += float(SALVAGE_PLANS[site].reward[resource]) * float(balance.resources[resource].kg)
+	return weight
+
+func salvage_offer(site: String) -> Dictionary:
+	if not SALVAGE_PLANS.has(site):
+		return {"ok":false, "message":"没有这个回收计划。", "title":"未知计划", "reward":{}, "seconds":0, "weight":0.0}
+	var spec: Dictionary = SALVAGE_PLANS[site]
+	var unlocked: bool = state.sites[site].unique_taken
+	return {"ok":unlocked, "message":"可在基地安排本次回收。" if unlocked else "先实际搬走该地点的独特设备，再安排常规回收。", "title":spec.title, "reward":spec.reward.duplicate(true), "seconds":spec.seconds, "weight":_salvage_weight(site)}
+
+func select_salvage_plan(site: String) -> Dictionary:
+	if not vehicle_owned(): return _result(false, "先修复主车，才能安排车辆回收计划。")
+	if not state.at_base:
+		return _result(false, "请回到基地安排回收计划。")
+	var offer := salvage_offer(site)
+	if not offer.ok:
+		return _result(false, str(offer.message))
+	var plan: Dictionary = state.get("salvage_plan", {})
+	if not plan.is_empty():
+		if plan.phase != "assigned":
+			return _result(false, "先运回并卸下当前回收包；遗留的回收包需要先取回。")
+		if plan.site == site:
+			return _result(true, "当前已经安排这个回收计划。")
+	var next_id := int(state.get("next_salvage_id", 1))
+	if next_id >= MAX_SALVAGE_COUNTER:
+		return _result(false, "回收计划编号已达上限，现有物资保持不变。")
+	state.salvage_plan = {"id":next_id, "site":site, "phase":"assigned"}
+	state.next_salvage_id = next_id + 1
+	return _result(true, "%s计划已安排。前往现场零件作业点，留出%.1f kg货舱空间。" % [offer.title, offer.weight])
+
+func cancel_salvage_plan() -> Dictionary:
+	if not state.at_base:
+		return _result(false, "请回到基地调整回收计划。")
+	var plan: Dictionary = state.get("salvage_plan", {})
+	if plan.is_empty() or plan.phase != "assigned":
+		return _result(false, "只有尚未装车的回收计划可以取消。")
+	state.salvage_plan = {}
+	return _result(true, "回收计划已取消，没有消耗物资。")
+
+func load_salvage_plan(site: String) -> Dictionary:
+	if not vehicle_owned(): return _result(false, "尚未取得主车，不能装载回收包。")
+	if state.at_base:
+		return _result(false, "需要前往计划地点完成现场回收。")
+	var plan: Dictionary = state.get("salvage_plan", {})
+	if plan.is_empty() or plan.phase != "assigned" or plan.site != site:
+		return _result(false, "当前没有这个地点的待执行回收计划。")
+	var weight := _salvage_weight(site)
+	if cargo_weight() + weight > cargo_capacity() + 0.0001:
+		return _result(false, "整包回收需要%.1f kg空位，目前余量%.1f kg；物资仍留在现场。" % [weight, cargo_capacity() - cargo_weight()])
+	# The scene commits only after real, cancellable on-site work. The sealed
+	# package stays separate from loose cargo so its identity survives retreat.
+	plan.phase = "loaded"
+	return _result(true, "%s包已装车。返回基地卸货后，材料会正式入库。" % SALVAGE_PLANS[site].title)
+
+func cache_salvage_plan() -> Dictionary:
+	var plan: Dictionary = state.get("salvage_plan", {})
+	if plan.is_empty() or plan.phase != "loaded" or not state.has("recovery_cache"):
+		return _result(false, "没有可以留在回收标记处的回收包。")
+	plan.phase = "cached"
+	return _result(true, "回收包已留在遗留物资处，可开车取回。")
+
+func recover_salvage_plan() -> Dictionary:
+	var plan: Dictionary = state.get("salvage_plan", {})
+	if plan.is_empty() or plan.phase != "cached" or not state.has("recovery_cache"):
+		return _result(false, "遗留物资处没有待取回的回收包。")
+	var weight := _salvage_weight(str(plan.site))
+	if cargo_weight() + weight > cargo_capacity() + 0.0001:
+		return _result(false, "回收包需要%.1f kg空位，当前装不下；回收包继续留在原处。" % weight)
+	plan.phase = "loaded"
+	return _result(true, "回收包已取回，返回基地卸货即可完成计划。")
 
 func _unique_weight(unique: String) -> float:
 	for outing in balance.get("outings", []):
@@ -110,6 +423,9 @@ func _cost_text(cost: Dictionary) -> String:
 	return "、".join(bits)
 
 func can_afford(recipe: String) -> bool:
+	if recipe in UPGRADE_KEYS and not vehicle_owned(): return false
+	if recipe == "repair_kit" and not OpeningModel.legacy(state) and int(state.repair_kits) >= 4: return false
+	if recipe == "repair_kit" and not OpeningModel.legacy(state) and backpack_weight() + 0.5 > backpack_capacity(): return false
 	if not balance.get("recipes", {}).has(recipe) or recipe == "example_shed":
 		return false
 	if state.upgrades.get(recipe, false):
@@ -121,7 +437,34 @@ func can_afford(recipe: String) -> bool:
 		return false
 	return _has_cost(spec.cost)
 
+func preview_base_action(command: String, payload: Variant = null) -> Dictionary:
+	# Called only when opening/refreshing a service page, never each frame.
+	# Use the actual transaction rules on a deep copy so prices, prerequisites
+	# and partial refuelling stay consistent without spending or advancing time.
+	var preview = get_script().new()
+	preview.balance = balance
+	preview.state = state.duplicate(true)
+	match command:
+		"unload":
+			var has_cargo: bool = not state.cargo_unique.is_empty() or state.get("salvage_plan", {}).get("phase", "") == "loaded"
+			for quantity in state.cargo.values():
+				has_cargo = has_cargo or float(quantity) > 0.0
+			return preview.unload() if has_cargo else preview._result(false,"货舱已空，回收物资后再来卸货。")
+		"refuel": return preview.refuel(20.0)
+		"vehicle_repair":
+			var damaged := false
+			for health in state.vehicle.values(): damaged = damaged or float(health) < 100.0
+			return preview.repair_vehicle() if damaged else preview._result(false,"动力、行走和电气系统均完好。")
+		"rest": return preview.rest()
+		"eat": return preview.eat()
+		"heater": return preview.refuel_heater()
+		"craft": return preview.craft(str(payload))
+		_: return preview._result(false,"未知整备操作。")
+
 func craft(recipe: String) -> Dictionary:
+	if recipe in UPGRADE_KEYS and not vehicle_owned(): return _result(false, "先探索并修复主车，随后才能安装工程升级。")
+	if recipe == "repair_kit" and not OpeningModel.legacy(state) and int(state.repair_kits) >= 4: return _result(false, "随身最多携带4个应急修理包，为手工具、补给和任务组件保留空间。")
+	if recipe == "repair_kit" and not OpeningModel.legacy(state) and backpack_weight() + 0.5 > backpack_capacity(): return _result(false, "背包没有空间放修理包，请先存放材料。")
 	if not state.at_base:
 		return _result(false, "请回到基地工作台制作。")
 	if not balance.get("recipes", {}).has(recipe) or recipe == "example_shed":
@@ -161,6 +504,7 @@ func prepare_site(site_id: String) -> Dictionary:
 	return _result(true, "%s的设备已拆卸就绪，可以靠近车辆装载。" % _outing(site_id).place)
 
 func collect(site_id: String, resource: String, amount: int = 1) -> Dictionary:
+	if not vehicle_owned(): return _result(false, "这些设备和大宗物资需要主车运输；先探索近郊、修复工程车。")
 	if not state.sites.has(site_id):
 		return _result(false, "未找到这个回收地点。")
 	if amount <= 0:
@@ -195,9 +539,19 @@ func collect(site_id: String, resource: String, amount: int = 1) -> Dictionary:
 	return _result(true, "已装载%s × %d；总载重%.1f / %.0f kg。" % [LABELS[resource], amount, cargo_weight(), cargo_capacity()])
 
 func unload() -> Dictionary:
+	if not vehicle_owned(): return _result(false, "尚未取得主车；随身材料请使用背包存入基地。")
 	if not state.at_base:
 		return _result(false, "请将车辆开回基地卸货。")
+	var plan: Dictionary = state.get("salvage_plan", {})
+	var unloading_plan: bool = plan.get("phase", "") == "loaded"
+	if unloading_plan:
+		var reward: Dictionary = SALVAGE_PLANS[plan.site].reward
+		for resource in MATERIALS:
+			if int(state.materials[resource]) + int(state.cargo[resource]) + int(reward.get(resource, 0)) > 100000000:
+				return _result(false, "基地库存已达上限，回收包与货物保持不变。")
 	var receipt := {"materials":{}, "F":float(state.cargo.F), "unique":state.cargo_unique.duplicate()}
+	var loose_delivery := false
+	for quantity in state.cargo.values(): loose_delivery = loose_delivery or float(quantity) > 0.0
 	var count := 0.0
 	for resource in MATERIALS:
 		receipt.materials[resource] = int(state.cargo[resource])
@@ -211,11 +565,24 @@ func unload() -> Dictionary:
 		if not state.stored_unique.has(unique):
 			state.stored_unique.append(unique)
 	state.cargo_unique.clear()
+	_mark_opening_delivery(loose_delivery)
+	if unloading_plan:
+		var spec: Dictionary = SALVAGE_PLANS[plan.site]
+		for resource in spec.reward:
+			state.materials[resource] += int(spec.reward[resource])
+			receipt.materials[resource] += int(spec.reward[resource])
+			count += int(spec.reward[resource])
+		state.salvage_completed = int(state.get("salvage_completed", 0)) + 1
+		receipt.salvage = {"id":int(plan.id), "site":str(plan.site), "title":str(spec.title), "reward":spec.reward.duplicate(true), "completed":int(state.salvage_completed)}
+		state.salvage_plan = {}
 	var result := _result(true, "货物已入库，独特设备可在工作台安装。" if count > 0 else "货舱已经清空。")
+	if unloading_plan:
+		result = _result(true, "%s已完成，回收材料已入库；可以安排下一次远征。" % receipt.salvage.title)
 	result.receipt = receipt
 	return result
 
 func refuel(amount: float = 20.0) -> Dictionary:
+	if not vehicle_owned(): return _result(false, "尚未取得主车；请去废弃工地完成三项检修。")
 	if not is_finite(amount) or amount <= 0:
 		return _result(false, "加油数量必须大于零。")
 	var source := float(state.base_fuel) if state.at_base else float(state.cargo.F)
@@ -247,6 +614,7 @@ func refuel_heater() -> Dictionary:
 	return _result(true, "暖炉已补充%.0f分钟供暖，当前储备%.0f / %.0f分钟。" % [added, state.heater_minutes, capacity])
 
 func refuel_portable(amount: float = 20.0) -> Dictionary:
+	if not vehicle_owned(): return _result(false, "尚未取得主车，不能使用车辆货舱。")
 	if not is_finite(amount) or amount <= 0.0:
 		return _result(false, "加油数量必须为大于零的有限数值。")
 	if not _valid_state(state):
@@ -326,6 +694,7 @@ func remove_facility(kind: String) -> Dictionary:
 	return _result(true, "%s已拆除，建造材料全额返还；已消耗的服务物资不返还。" % FACILITY_LABELS[kind])
 
 func pack_fuel(amount: float = 20.0) -> Dictionary:
+	if not vehicle_owned(): return _result(false, "尚未取得主车，不能向车辆货舱装桶。")
 	if not is_finite(amount) or amount <= 0.0:
 		return _result(false, "备用燃料数量必须为大于零的有限数值。")
 	if not state.at_base or not has_facility("fuel_rack"):
@@ -344,6 +713,7 @@ func pack_fuel(amount: float = 20.0) -> Dictionary:
 	return result
 
 func service_vehicle(system: String) -> Dictionary:
+	if not vehicle_owned(): return _result(false, "先修复取得主车，再进行车辆保养。")
 	var names := {"power":"动力", "mobility":"行走", "electrical":"电气"}
 	if not names.has(system):
 		return _result(false, "未知车辆系统。")
@@ -369,9 +739,9 @@ func tick(dt: float, context: Dictionary) -> void:
 	var minutes := dt / 60.0
 	state.elapsed += dt
 	state.at_base = bool(context.get("at_base", false))
-	var driving: bool = bool(context.get("driving", false))
-	var working: bool = bool(context.get("working", false))
-	var heated: bool = bool(context.get("heated", false))
+	var driving: bool = vehicle_owned() and bool(context.get("driving", false))
+	var working: bool = vehicle_owned() and bool(context.get("working", false))
+	var heated: bool = vehicle_owned() and bool(context.get("heated", false))
 	var speed := clampf(float(context.get("speed_ratio", 0.0)), 0.0, 1.0)
 	var rate := 0.0
 	if driving:
@@ -409,6 +779,8 @@ func tick(dt: float, context: Dictionary) -> void:
 	# Invalid optional values fall back to legacy exposure; temporary shelter never
 	# provides the complete cold immunity reserved for the fixed home base.
 	cold_rate = _bounded_context_number(context.get("cold_rate"), cold_rate, 0.0, MAX_EXPOSED_COLD_RATE)
+	if not OpeningModel.legacy(state) and not state.progression.homecoming:
+		cold_rate = minf(cold_rate, 2.0)
 	var shelter_factor := _bounded_context_number(context.get("shelter_factor"), 0.0, 0.0, MAX_SHELTER_REDUCTION)
 	cold_rate *= 1.0 - shelter_factor
 	var zero_warmth_minutes := maxf(0.0, cold_minutes - float(state.stats.warmth) / cold_rate) if cold_rate > 0.0 else 0.0
@@ -426,6 +798,7 @@ func _bounded_context_number(value: Variant, fallback: float, low: float, high: 
 	return fallback
 
 func apply_damage(amount: float) -> Dictionary:
+	if not vehicle_owned(): return _result(false, "尚未取得主车。")
 	if not is_finite(amount) or amount <= 0.0:
 		return _result(false, "没有需要结算的碰撞伤害。")
 	var damage := minf(amount, 100.0)
@@ -501,6 +874,7 @@ func repair_all() -> Dictionary:
 	return _result(true, "已修复%d个构件，消耗%s。" % [repaired, _cost_text(cost)] if repaired > 0 else "所有构件完好，无需维修。")
 
 func emergency_repair() -> Dictionary:
+	if not vehicle_owned(): return _result(false, "故障工程车需要专用组件，不能用应急维修跳过检修。")
 	if state.repair_kits <= 0:
 		return _result(false, "没有修理包。初始工作台可用废金属2、机械件1制作。")
 	var weakest := "power"
@@ -515,6 +889,7 @@ func emergency_repair() -> Dictionary:
 	return _result(true, "应急修理完成，最弱系统恢复到%.0f%%。" % state.vehicle[weakest])
 
 func repair_vehicle() -> Dictionary:
+	if not vehicle_owned(): return _result(false, "故障工程车需要在废弃工地现场检修。")
 	if not state.at_base:
 		return _result(false, "完整维修需要返回基地工作台。")
 	var damaged := false
@@ -551,6 +926,8 @@ func rest() -> Dictionary:
 	return _result(true, "已在住所休息5分钟，恢复精力40、生命20。")
 
 func recovery_run() -> Dictionary:
+	if not OpeningModel.legacy(state):
+		return _result(false, "新旅程请步行去近郊补给棚，把物资放入背包后回基地存放。")
 	if not state.at_base:
 		return _result(false, "先步行返回基地，再出发走近郊回收路线；不需要车辆。")
 	if not state.get("recovery_pending", false):
@@ -558,7 +935,7 @@ func recovery_run() -> Dictionary:
 	for resource in MATERIALS:
 		state.materials[resource] += int(balance.recovery_route.reward[resource])
 	state.base_fuel += float(balance.recovery_route.reward.F)
-	state.food_bundles += 1
+	if OpeningModel.legacy(state) or int(state.food_bundles) < 6: state.food_bundles += 1
 	state.recovery_count += 1
 	state.recovery_pending = false
 	state.at_base = true
@@ -653,6 +1030,33 @@ func _valid_state(candidate: Variant) -> bool:
 		for key in ["driving", "deployed"]:
 			if not session.get(key) is bool:
 				return false
+		if session.has("caravan_occupant"):
+			var occupant = session.caravan_occupant
+			if not occupant is Dictionary or occupant.size() != 2 or session.driving:
+				return false
+			if not _number(occupant.get("id"), 1, CaravanModel.MAX_ID, true):
+				return false
+			var caravan = candidate.get("caravan", CaravanModel.empty_state())
+			if not CaravanModel.valid(caravan):
+				return false
+			var car: Dictionary = CaravanModel.get_car(caravan, int(occupant.id))
+			if car.is_empty() or not _number(occupant.get("floor"), 0, int(car.floors) - 1, true):
+				return false
+		if session.has("caravan_poses"):
+			var poses = session.caravan_poses
+			var caravan = candidate.get("caravan", CaravanModel.empty_state())
+			if not CaravanModel.valid(caravan) or not poses is Array or poses.size() != caravan.cars.size():
+				return false
+			var pose_ids: Array[int] = []
+			for pose in poses:
+				if not pose is Dictionary or pose.size() != 3 or not _number(pose.get("id"), 1, CaravanModel.MAX_ID, true):
+					return false
+				var id := int(pose.id)
+				if pose_ids.has(id) or CaravanModel.get_car(caravan, id).is_empty():
+					return false
+				if not _valid_vector(pose.get("position")) or not _number(pose.get("yaw"), -100000, 100000):
+					return false
+				pose_ids.append(id)
 		if session.has("settings"):
 			var options = session.settings
 			if not options is Dictionary:
@@ -681,12 +1085,19 @@ func _valid_state(candidate: Variant) -> bool:
 		for resource in RESOURCES:
 			if not _number(site.remaining.get(resource), 0, float(outing.reward[resource]), true):
 				return false
+	if not _valid_salvage_state(candidate):
+		return false
+	if not CaravanModel.valid(candidate.get("caravan", CaravanModel.empty_state())):
+		return false
 	var weight := 3.0
 	for resource in RESOURCES:
 		weight += float(candidate.cargo[resource]) * float(balance.resources[resource].kg)
 	for unique in candidate.cargo_unique:
 		weight += _unique_weight(unique)
-	if weight > (160.0 if candidate.upgrades.G2 else 120.0) + 0.0001:
+	var plan: Dictionary = candidate.get("salvage_plan", {})
+	if plan.get("phase", "") == "loaded":
+		weight += _salvage_weight(str(plan.site))
+	if weight > (160.0 if candidate.upgrades.G2 else 120.0) + CaravanModel.capacity_bonus(candidate.get("caravan", CaravanModel.empty_state())) + 0.0001:
 		return false
 	if not candidate.get("buildings") is Array or candidate.buildings.size() > 10000:
 		return false
@@ -708,7 +1119,33 @@ func _valid_state(candidate: Variant) -> bool:
 			return false
 		ids.append(piece.id)
 		positions.append(pos_key)
-	return _valid_facilities(candidate)
+	return _valid_facilities(candidate) and OpeningModel.valid(candidate, balance.resources)
+
+func _valid_salvage_state(candidate: Dictionary) -> bool:
+	# Only absent fields are legacy defaults. Explicit nulls, fractional counters,
+	# invented sites/rewards and unbacked cached packages must never be repaired.
+	var plan = candidate.get("salvage_plan", {})
+	var completed = candidate.get("salvage_completed", 0)
+	var next_id = candidate.get("next_salvage_id", 1)
+	if not plan is Dictionary or not _number(completed, 0, MAX_SALVAGE_COUNTER - 1, true) or not _number(next_id, 1, MAX_SALVAGE_COUNTER, true):
+		return false
+	if int(completed) >= int(next_id):
+		return false
+	if plan.is_empty():
+		return true
+	if plan.size() != 3 or not _number(plan.get("id"), 1, MAX_SALVAGE_COUNTER - 1, true):
+		return false
+	if int(plan.id) >= int(next_id) or int(completed) >= int(plan.id):
+		return false
+	if not plan.get("site") is String or not SALVAGE_PLANS.has(plan.site):
+		return false
+	if not plan.get("phase") is String or not ["assigned", "loaded", "cached"].has(plan.phase):
+		return false
+	if not bool(candidate.sites[plan.site].unique_taken):
+		return false
+	if plan.phase == "cached" and not candidate.has("recovery_cache"):
+		return false
+	return true
 
 func _valid_facilities(candidate: Dictionary) -> bool:
 	if not candidate.has("facilities"):
@@ -753,6 +1190,21 @@ func _read_save(path: String) -> Variant:
 			site.prepared = site.unique_taken
 	if not candidate.has("facilities"):
 		candidate.facilities = {}
+	if not candidate.has("salvage_plan"):
+		candidate.salvage_plan = {}
+	if not candidate.has("salvage_completed"):
+		candidate.salvage_completed = 0
+	if not candidate.has("next_salvage_id"):
+		candidate.next_salvage_id = 1
+	if not candidate.has("caravan"):
+		candidate.caravan = CaravanModel.empty_state()
+	if not candidate.has("progression"):
+		candidate.progression = OpeningModel.initial(true)
+		candidate.backpack = OpeningModel.empty_pack()
+		var had_caravan := bool(candidate.caravan.starter_claimed)
+		candidate.progression.trailer_released = had_caravan
+		candidate.progression.trailer_recovered = had_caravan
+		candidate.progression.trailer_home = had_caravan
 	return candidate
 
 func save_game(path: String) -> bool:

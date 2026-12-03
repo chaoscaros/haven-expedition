@@ -1,4 +1,5 @@
 extends "res://tests/vehicle_state_review.gd"
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
 ## Actual main, headless only. The controlled wall tests camera obstruction;
 ## no native visual/performance claim, no formal save read or write.
 var checks:=0
@@ -18,7 +19,7 @@ func _run()->void:
 	game.set_process(false);game.set_physics_process(false)
 	game.verification=true;game.save_path="";game.window_focused=true
 	Engine.max_fps=0
-	game._new_game()
+	LegacyFixture.start_game(game)
 	game.driving=true;game.player.collision_layer=0;game.player.collision_mask=0
 	game.deployed=true;game.deployment=0.2
 	game.car_visual.update_visual(0,0,0,0.2,game.sim.state.upgrades)
@@ -77,7 +78,7 @@ func _run()->void:
 	quit(0 if failures.is_empty() else 1)
 
 func _test_cameras()->void:
-	game._new_game();game.driving=true
+	LegacyFixture.start_game(game);game.driving=true
 	game.player.collision_layer=0;game.player.collision_mask=0
 	game.car_pitch=-0.24
 	game.truck.position=Vector3(30,0,30);game.truck.rotation=Vector3.ZERO

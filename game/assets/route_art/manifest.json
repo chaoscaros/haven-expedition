@@ -1,0 +1,209 @@
+{
+  "revision": "0.1.20",
+  "original": true,
+  "provenance": "Original project-authored Blender geometry; existing licensed project PBR textures are assigned in Godot. No extracted game assets.",
+  "coordinates": "Group-local metres, Godot Y-up; anchors [world_x,world_z] grounded at startup",
+  "anchors": {
+    "PorchEdge": [
+      -19.2,
+      -5.0
+    ],
+    "RouteEast": [
+      -20,
+      24.666667
+    ],
+    "RouteWest": [
+      -44,
+      26.8
+    ],
+    "Recovery": [
+      -65,
+      25
+    ]
+  },
+  "region_bounds": {
+    "PorchEdge": {
+      "min": [
+        -1.274999976158142,
+        0.0,
+        -2.0185000896453857
+      ],
+      "max": [
+        1.5,
+        0.8859999775886536,
+        0.5149999856948853
+      ]
+    },
+    "RouteEast": {
+      "min": [
+        -4.824999809265137,
+        0.0,
+        -7.759999752044678
+      ],
+      "max": [
+        3.069999933242798,
+        1.659999966621399,
+        6.880000114440918
+      ]
+    },
+    "RouteWest": {
+      "min": [
+        -3.069999933242798,
+        0.0,
+        -6.87000036239624
+      ],
+      "max": [
+        3.069999933242798,
+        0.7799999713897705,
+        7.289999961853027
+      ]
+    },
+    "Recovery": {
+      "min": [
+        -9.449999809265137,
+        0.0,
+        -6.460000038146973
+      ],
+      "max": [
+        6.974999904632568,
+        3.5550007820129395,
+        -3.942999839782715
+      ]
+    }
+  },
+  "collisions": [
+    {
+      "group": "Recovery",
+      "name": "WorkbenchHull",
+      "center": [
+        1.25,
+        0.55,
+        -4.65
+      ],
+      "size": [
+        3.4,
+        1.1,
+        0.94
+      ]
+    },
+    {
+      "group": "Recovery",
+      "name": "ToolboardHull",
+      "center": [
+        1.25,
+        1.75,
+        -5.1
+      ],
+      "size": [
+        3.35,
+        0.68,
+        0.12
+      ]
+    },
+    {
+      "group": "Recovery",
+      "name": "TimberStackHull",
+      "center": [
+        -3.15,
+        0.47,
+        -4.55
+      ],
+      "size": [
+        2.6,
+        0.94,
+        1.2
+      ]
+    },
+    {
+      "group": "Recovery",
+      "name": "SpoolHull",
+      "center": [
+        -6.5,
+        0.59,
+        -4.65
+      ],
+      "size": [
+        1.16,
+        1.18,
+        0.88
+      ]
+    },
+    {
+      "group": "Recovery",
+      "name": "DrumPalletHull",
+      "center": [
+        6.2,
+        0.56,
+        -5.3
+      ],
+      "size": [
+        1.55,
+        1.12,
+        1.35
+      ]
+    },
+    {
+      "group": "Recovery",
+      "name": "PipeStackHull",
+      "center": [
+        -8.4,
+        0.45,
+        -4.82
+      ],
+      "size": [
+        2.2,
+        0.9,
+        1.12
+      ]
+    },
+    {
+      "group": "PorchEdge",
+      "name": "PorchCratesHull",
+      "center": [
+        0,
+        0.49,
+        -1.71
+      ],
+      "size": [
+        0.96,
+        0.98,
+        0.64
+      ]
+    }
+  ],
+  "triangles": 23677,
+  "surfaces": 18,
+  "bytes": 934680,
+  "sha256": "abc8ba65643cd484d429e86fe98de51c16f812bb006b6916e4559fb3073fb4a9",
+  "visibility_m": {
+    "major": 180,
+    "detail": 65
+  },
+  "keep_clear": {
+    "build_zone": [
+      10,
+      50,
+      -24,
+      24
+    ],
+    "door_xz": [
+      -14.1,
+      -9.9,
+      -6,
+      8
+    ],
+    "workshop_xz": [
+      -7.5,
+      0.8,
+      -10,
+      1
+    ],
+    "recovery_point": [
+      -65,
+      28
+    ],
+    "recovery_point_radius": 2.6,
+    "road_half_width": 3.3
+  },
+  "integration": "Call HavenRouteArt.apply(world) after existing world/yard. Keep original recovery roof, supports and shelter registration; omit only its five old log cylinders. No road or terrain height is changed."
+}

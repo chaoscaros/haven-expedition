@@ -4,6 +4,7 @@ class_name HavenWorld
 const WoodlandArt = preload("res://scripts/world_art.gd")
 const HomeCraft = preload("res://scripts/home_art.gd")
 const CabinInterior = preload("res://scripts/cabin_interior_art.gd")
+const RouteArt = preload("res://scripts/route_art.gd")
 const TEXTURE_ROOT = "res://assets/textures/polyhaven/"
 const ROAD_SURFACE_CELL_SIZE := 16.0
 const ROAD_SURFACE_EDGE_EPSILON := 0.0000001
@@ -98,6 +99,9 @@ func build_world() -> void:
 	var cabin_interior := CabinInterior.new()
 	add_child(cabin_interior)
 	cabin_interior.apply(self)
+	var route_art:=RouteArt.new()
+	add_child(route_art)
+	route_art.apply(self)
 	_make_distant_ridges()
 
 func _make_roads() -> void:
@@ -270,40 +274,7 @@ func _make_materials() -> void:
 	ground_material.set_shader_parameter("gravel_color",load(TEXTURE_ROOT+"gravel_floor/albedo.jpg"))
 	ground_material.set_shader_parameter("forest_detail",load("res://assets/environment/forest_normal_roughness.png"))
 	_terrain_material = ground_material
-	var road_shader := Shader.new()
-	road_shader.code = """shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_disabled;
-uniform sampler2D gravel_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D gravel_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D gravel_rough : filter_linear_mipmap_anisotropic, repeat_enable;
-varying vec3 world_position;
-varying vec3 world_normal;
-void vertex() {
- world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
- world_normal=normalize(MODEL_NORMAL_MATRIX*NORMAL);
-}
-void fragment() {
- vec2 p = world_position.xz;
- vec3 scan=texture(gravel_color,p*0.40).rgb;
- float grains=dot(scan,vec3(0.299,0.587,0.114));
- float patch=0.55+sin(p.x*0.17)*sin(p.y*0.13)*0.08;
- float edge = abs(UV.x*2.0-1.0);
- float rut = 1.0-smoothstep(0.045,0.13,abs(abs(UV.x-0.5)-0.20)+(patch-0.6)*0.04);
- // Preserve photographic contrast and make compacted damp wheel ruts readable.
- ALBEDO=scan*vec3(0.50,0.55,0.55)*(1.0-rut*0.33);
- ROUGHNESS=0.88-rut*0.24;
- float near_detail=1.0-smoothstep(10.0,24.0,length(VERTEX));
- if(near_detail>0.01) {
-  ROUGHNESS=mix(0.96,texture(gravel_rough,p*0.40).r,near_detail*0.6);
-  vec3 n=normalize(world_normal);
-  vec3 t=normalize(vec3(1.0,-n.x/max(n.y,0.1),0.0));
-  vec3 b=normalize(cross(t,n));
-  vec3 detail_normal=texture(gravel_normal,p*0.40).rgb*2.0-1.0;
-  NORMAL=normalize((VIEW_MATRIX*vec4(t*detail_normal.x*0.37*near_detail+b*detail_normal.y*0.37*near_detail+n*max(detail_normal.z,0.6),0.0)).xyz);
- }
- ALPHA = 1.0-smoothstep(0.62,1.0,edge+(patch-0.58)*0.55+(grains-0.6)*0.18);
-}
-"""
+	var road_shader := preload("res://assets/environment/compacted_gravel_road.gdshader")
 	var road_material := ShaderMaterial.new()
 	road_material.shader = road_shader
 	road_material.set_shader_parameter("gravel_color",load(TEXTURE_ROOT+"gravel_floor/albedo.jpg"))
@@ -372,6 +343,7 @@ func _make_room_materials() -> void:
 	var plaster:=ShaderMaterial.new()
 	plaster.shader=load("res://assets/environment/room_plaster.gdshader")
 	plaster.set_shader_parameter("wear_map",wear)
+	plaster.set_shader_parameter("wallpaper",load("res://assets/environment/cabin_botanical_wallpaper.png"))
 	_m["room_plaster"]=plaster
 	var bulb:=StandardMaterial3D.new()
 	bulb.albedo_color=Color("cdb991")
@@ -413,37 +385,24 @@ func _make_atmosphere() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	var sky := Sky.new()
-	# Photographic sky only: no painted terrain, buildings or gameplay backdrop.
-	# The fixed panorama costs one texture read; weather changes tint/exposure.
-	var sky_shader := Shader.new()
-	sky_shader.code="""shader_type sky;
-uniform sampler2D panorama : source_color, filter_linear_mipmap, repeat_enable;
-uniform float weather = 0.0;
-uniform float sky_rotation = 0.43;
-void sky() {
- vec3 photo=texture(panorama,vec2(fract(SKY_COORDS.x+sky_rotation),SKY_COORDS.y)).rgb;
- // Compatibility sky output is LDR: compress the photographic HDR shoulder
- // before output so bright clouds retain structure instead of clipping white.
- photo=photo*0.42/(vec3(1.0)+photo*0.42);
- float luminance=dot(photo,vec3(0.2126,0.7152,0.0722));
- vec3 cold_cloud=luminance*vec3(0.68,0.80,0.94);
- vec3 color=mix(photo,cold_cloud,weather*0.88)*mix(0.72,0.29,weather);
- COLOR=mix(vec3(0.16,0.20,0.22),color,smoothstep(-0.08,0.025,EYEDIR.y));
-}
-"""
+	# Keep the visible sky unchanged; use its directional HDR for surface lighting.
+	var sky_shader := preload("res://assets/environment/photographic_sky.gdshader")
 	var sky_material := ShaderMaterial.new()
 	sky_material.shader=sky_shader
 	sky_material.set_shader_parameter("panorama",load("res://assets/environment/sky/kloppenheim_01_puresky_2k.hdr"))
 	_sky_material=sky_material
 	sky.sky_material = sky_material
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_sky_contribution = 0.82
 	e.ambient_light_color = Color("9daebc")
-	e.ambient_light_energy = 0.45
+	e.ambient_light_energy = 0.72
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	# Native A/B on the integrated GPU measured ~2 ms for limited visible gain.
-	# Keep the actual lamp shadow and material AO without a full-screen SSAO pass.
+	# Retain material AO and existing unshadowed local lamps without a full-screen pass.
 	e.ssao_enabled=false
 	e.ssao_radius=1.15
 	e.ssao_intensity=1.25
@@ -462,7 +421,9 @@ void sky() {
 	sun.light_energy = 1.0
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.035
-	sun.shadow_normal_bias = 0.8
+	# Compatibility shadow receiver offset: native close-up A/B removes diagonal
+	# self-shadow acne while keeping actual sun shadows and contact visible.
+	sun.shadow_normal_bias = 2.2
 	sun.directional_shadow_max_distance = 100.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
@@ -480,7 +441,7 @@ func apply_weather(amount: float) -> void:
 		_environment.fog_density=lerpf(0.00065,0.008,weather)
 		_environment.fog_light_color=Color("9eafb5").lerp(Color("788b96"),weather)
 		_environment.ambient_light_color=Color("9eacb5").lerp(Color("9caebc"),weather)
-		_environment.ambient_light_energy=lerpf(0.35,0.48,weather)
+		_environment.ambient_light_energy=lerpf(0.72,0.80,weather)
 	if _sun:
 		_sun.light_energy=lerpf(1.15,0.36,weather)
 		_sun.light_color=Color("fff0db").lerp(Color("d8e1e8"),weather)
@@ -646,14 +607,15 @@ func _lamp(parent: Node3D,p: Vector3,energy := 1.7,range_m := 8.0) -> void:
 	light.shadow_enabled = false
 	parent.add_child(light)
 
-func _sign(parent: Node3D,p: Vector3,title: String,subtitle: String,width := 5.0) -> void:
-	_box(parent,p,Vector3(width,1.6,0.14),"canvas")
-	_box(parent,p+Vector3(0,0.85,0),Vector3(width+0.2,0.12,0.3),"roof")
+func _sign(parent: Node3D,p: Vector3,title: String,subtitle: String,width := 5.0,height := 1.6) -> void:
+	_box(parent,p,Vector3(width,height,0.14),"canvas")
+	_box(parent,p+Vector3(0,height*.5+.05,0),Vector3(width+0.2,0.12,0.3),"roof")
 	var label := Label3D.new()
 	label.text = title+"\n"+subtitle
 	label.font_size = 50
-	label.pixel_size = 0.008
-	label.outline_size = 3
+	label.pixel_size = height*.005
+	label.outline_size = 0 if height<1.0 else 3
+	label.shaded = height<1.0
 	label.modulate = Color("ddd6bc")
 	label.position = p+Vector3(0,0,0.09)
 	label.no_depth_test = false
@@ -695,19 +657,20 @@ func _make_home() -> void:
 		_box(home,Vector3(x,2.85,5.0),Vector3(0.14,0.22,2.5),"wood_light")
 	_home_lamp(home,"PorchLantern",Vector3(-1.4,2.15,4.5),2.0,9.0,Color("ffd3a5"),false)
 	_home_lamp(home,"RoomPendant",Vector3(1.0,2.60,-0.7),1.7,8.0,Color("ffe0bd"),true)
-	# Bed, desk, shelves, stove and a real visible firebox.
-	_box(home,Vector3(-3.4,0.30,-2.4),Vector3(2.4,0.6,1.4),"wood_dark",true)
-	# The original bed body/collision remains; CabinInterior supplies the bedding.
-	_table(home,Vector3(2.4,0,-2.5),Vector2(2.8,1.1))
-	_box(home,Vector3(2.4,1.04,-2.5),Vector3(0.65,0.07,0.45),"white")
-	_box(home,Vector3(3.05,1.18,-2.6),Vector3(0.28,0.32,0.24),"canvas")
-	_shelf(home,Vector3(4.1,0,-2.8),2.0,0.9)
+	# Authored furniture is supplied by CabinInterior; keep simple independent
+	# physical proxies. The old shelf intersected the desk and the outside wall.
+	_home_obstacle(home,"BedCollision",Vector3(-3.4,0.41,-2.4),Vector3(2.4,0.82,1.4))
+	_home_obstacle(home,"DeskCollision",Vector3(2.4,0.94,-2.5),Vector3(2.8,0.16,1.1))
+	_home_obstacle(home,"CabinetCollision",Vector3(-0.25,1.12,-3.40),Vector3(1.8,2.08,0.72))
 	CabinInterior.finish_fixture(_box(home,Vector3(-3.5,0.1,2.0),Vector3(1.7,0.16,1.5),"concrete"),"hearth",_m["rock_surface"])
 	CabinInterior.finish_fixture(_box(home,Vector3(-3.5,0.72,2.0),Vector3(0.92,1.1,0.75),"iron",true),"stove")
 	_box(home,Vector3(-3.5,0.72,2.39),Vector3(0.63,0.59,0.035),"fire")
 	for x in [-3.77,-3.59,-3.41,-3.23]:
 		_box(home,Vector3(x,0.72,2.42),Vector3(0.035,0.64,0.035),"black")
-	_cylinder(home,Vector3(-3.5,2.9,2.0),0.15,3.4,"iron")
+	_m["stove_pipe"] = CabinInterior.FIXTURES.material_for("stove")
+	_cylinder(home,Vector3(-3.5,2.9,2.0),0.15,3.4,"stove_pipe")
+	for joint_y in [1.43,2.24,3.05]:
+		_cylinder(home,Vector3(-3.5,joint_y,2.0),0.162,0.065,"stove_pipe")
 	_cylinder(home,Vector3(-3.5,4.66,2.0),0.23,0.1,"roof")
 	_home_lamp(home,"StoveLamp",Vector3(-4.65,2.08,2.45),0.72,4.5,Color("ffd0a0"),false)
 	for i in range(6):
@@ -734,6 +697,17 @@ func _make_home() -> void:
 			for y in [0.5,1.0]:
 				_box(yard,Vector3(-30,y,z+3),Vector3(0.12,0.12,6),"wood_dark")
 	_merge_visuals(yard)
+
+func _home_obstacle(home: Node3D,label: String,p: Vector3,dimensions: Vector3) -> void:
+	var body:=StaticBody3D.new()
+	body.name=label
+	body.position=p
+	var shape:=BoxShape3D.new()
+	shape.size=dimensions
+	var collision:=CollisionShape3D.new()
+	collision.shape=shape
+	body.add_child(collision)
+	home.add_child(body)
 
 func _home_lamp(home: Node3D,label: String,p: Vector3,energy: float,range_m: float,color: Color,pendant: bool) -> void:
 	var fixture:=Node3D.new()
@@ -803,9 +777,7 @@ func _make_room_shell(home: Node3D) -> void:
 			if rail.x<2.0:_box(room,Vector3(side*2.995,rail.x,3.81),Vector3(3.79,rail.y,0.07),"room_trim")
 		for z in [-3.80,3.80]:
 			_box(room,Vector3(side*4.80,1.55,z),Vector3(0.12,2.96,0.12),"room_trim")
-		# Front and side windows get full trim/sills on the room side.
-		_room_window_trim(room,Vector3(side*3.05,1.66,3.815),Vector2(2.65,1.52),0.0)
-		_room_window_trim(room,Vector3(side*4.815,1.66,0),Vector2(2.60,1.52),PI*0.5)
+		# Rounded window surrounds and full sills now belong to CabinInterior.
 		_box(room,Vector3(side*1.155,1.21,3.81),Vector3(0.08,2.42,0.075),"room_trim")
 	_box(room,Vector3(0,2.765,3.868),Vector3(9.78,0.69,0.035),"room_plaster")
 	_box(room,Vector3(0,2.475,3.81),Vector3(2.39,0.08,0.075),"room_trim")
@@ -1003,9 +975,8 @@ func _make_recovery() -> void:
 		_box(root,Vector3(x,1.7,-4),Vector3(0.18,3.4,0.18),"wood_dark",true)
 	var awning:=_box(root,Vector3(0,3.4,-4),Vector3(10.5,0.2,3.5),"roof",false,Vector3(0.08,0,0))
 	_register_canopy(awning,root)
-	for i in range(5):
-		_cylinder(root,Vector3(-3+i*0.5,0.3,-3.5),0.23,2.3,"wood_light",Vector3(PI*0.5,0,0))
-	_sign(root,Vector3(0,2.3,-4),"近郊回收点","FOOTPATH SALVAGE",5)
+	# Sorted salvage stacks and workbench are supplied by RouteArt.
+	_sign(root,Vector3(0,3.04,-2.3),"近郊回收点","归拢材料 · 徒步回收",3.6,.58)
 	_merge_visuals(root)
 
 func _add_imported(parent: Node3D,asset: String,p: Vector3) -> void:
@@ -1085,7 +1056,9 @@ func _make_forest() -> void:
 				var cell := Vector2i(floori(placement.origin.x/160.0),floori(placement.origin.z/160.0))
 				var variant := posmod(cell.x*7+cell.y*11,3)
 				if key.begins_with("home_pines"):variant=int(key.get_slice("_",2))
-				var group_key := "%s_%s_%s"%[cell.x,cell.y,variant]
+				# Crown identity stays on the established 160 m grid; only render bins shrink.
+				var render_cell := Vector2i(floori(placement.origin.x/64.0),floori(placement.origin.z/64.0))
+				var group_key := "%s_%s_%s"%[render_cell.x,render_cell.y,variant]
 				if not pine_groups.has(group_key):pine_groups[group_key]={"variant":variant,"transforms":[]}
 				pine_groups[group_key].transforms.append(placement)
 		else:
@@ -1429,32 +1402,13 @@ func _grass_mesh() -> ArrayMesh:
 	return WoodlandArt.groundcover(_m["meadow_grass"])
 
 func _make_distant_ridges() -> void:
-	# Silhouette-only hills lie outside the playable terrain and never replace its collision.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var center := Vector3(0,0,-900)
-	for i in range(96):
-		var angle := float(i)/96*TAU
-		var next := float(i+1)/96*TAU
-		var p := center+Vector3(cos(angle)*1640,15,sin(angle)*1640)
-		var q := center+Vector3(cos(next)*1640,15,sin(next)*1640)
-		var h1 := 215+sin(angle*7.0)*55+sin(angle*17.0)*24
-		var h2 := 215+sin(next*7.0)*55+sin(next*17.0)*24
-		var peak := center+Vector3(cos(angle)*2100,h1,sin(angle)*2100)
-		var peak_next := center+Vector3(cos(next)*2100,h2,sin(next)*2100)
-		st.set_color(Color("73868b"))
-		for v: Vector3 in [p,peak,q,q,peak,peak_next]:
-			st.add_vertex(v)
-	st.generate_normals()
-	# Distant silhouettes already represent atmospheric colour. Lighting them and
-	# applying the full terrain fog a second time creates a near-white horizon strip.
-	var ridge_shader := Shader.new()
-	ridge_shader.code = "shader_type spatial; render_mode unshaded, fog_disabled; uniform vec4 ridge_color : source_color = vec4(0.259,0.302,0.329,1.0); void fragment(){ ALBEDO=ridge_color.rgb; }"
+	# One static draw, three layered smooth horizons outside the playable terrain.
+	var mesh:=preload("res://scripts/horizon_landscape.gd").build()
 	_ridge_material=ShaderMaterial.new()
-	_ridge_material.shader=ridge_shader
-	st.set_material(_ridge_material)
-	var node := MeshInstance3D.new()
+	_ridge_material.shader=preload("res://assets/environment/layered_ridges.gdshader")
+	var node:=MeshInstance3D.new()
 	node.name="DistantRidges"
-	node.mesh = st.commit()
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.mesh=mesh
+	node.material_override=_ridge_material
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)

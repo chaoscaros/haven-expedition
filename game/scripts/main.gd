@@ -3,8 +3,14 @@ extends Node3D
 const Simulation = preload("res://scripts/simulation.gd")
 const World = preload("res://scripts/world.gd")
 const VehicleVisual = preload("res://scripts/vehicle_visual.gd")
+const CaravanVisual = preload("res://scripts/caravan_visual.gd")
+const CaravanModel = preload("res://scripts/caravan_model.gd")
+const CaravanView = preload("res://scripts/caravan_view.gd")
+const PlayerVisual = preload("res://scripts/player_visual.gd")
 const HUD = preload("res://scripts/hud.gd")
 const ExpeditionSites = preload("res://scripts/expedition_sites.gd")
+const OpeningSites = preload("res://scripts/opening_sites.gd")
+const OpeningFlow = preload("res://scripts/opening_flow.gd")
 const WeatherModel = preload("res://scripts/weather_model.gd")
 const WeatherVisual = preload("res://scripts/weather_visual.gd")
 const RoutePlanner = preload("res://scripts/route_planner.gd")
@@ -23,6 +29,12 @@ var hud
 var player: CharacterBody3D
 var truck: CharacterBody3D
 var car_visual
+var caravan_visual
+var caravan_selection:Dictionary={"id":0,"floor":0,"slot":-1}
+var caravan_notice_cooldown:=0.0
+var load_scene_blocked:=false
+var player_visual
+var player_material_warmup_ms:=0
 var camera: Camera3D
 var structure_root: Node3D
 var loot_root: Node3D
@@ -30,6 +42,8 @@ var ghost: MeshInstance3D
 var interact_points: Dictionary = {}
 var loot_visuals: Dictionary = {}
 var expedition_sites
+var opening_sites
+var opening_flow
 var salvage_points: Dictionary = {}
 var navigation_target = ""
 var salvage_target = ""
@@ -117,6 +131,10 @@ func _ready()->void:
 		if child is WorldEnvironment:atmosphere=child.environment
 		if child is DirectionalLight3D:daylight=child
 	_make_actors()
+	caravan_visual=CaravanVisual.new()
+	add_child(caravan_visual)
+	caravan_visual.setup(world,truck,player)
+	_sync_caravan(true)
 	weather_visual=WeatherVisual.new()
 	weather_visual.shelter_test=Callable(self,"_sheltered_at")
 	add_child(weather_visual)
@@ -124,6 +142,16 @@ func _ready()->void:
 	route_planner=RoutePlanner.new()
 	route_planner.configure(world._roads,world.locations)
 	_make_interactions()
+	opening_sites=OpeningSites.new()
+	add_child(opening_sites)
+	opening_sites.setup(world)
+	opening_flow=OpeningFlow.new()
+	opening_flow.setup(self)
+	for key in opening_sites.points:
+		interact_points["opening:"+key]=opening_sites.points[key].position
+		world.locations["opening_"+key]=opening_sites.points[key].position
+	truck.global_transform=opening_sites.truck_transform()
+	_sync_opening()
 	structure_root=Node3D.new()
 	add_child(structure_root)
 	ghost=MeshInstance3D.new()
@@ -141,6 +169,7 @@ func _ready()->void:
 	camera.position=Vector3(24,16,31)
 	camera.look_at(Vector3(-8,1,-10))
 	await _settle_title_vehicle()
+	await _warm_player_materials()
 	title_scene=TitleScene.new()
 	add_child(title_scene)
 	title_scene.configure(world,camera,truck)
@@ -169,6 +198,37 @@ func _settle_title_vehicle()->void:
 	truck.velocity=Vector3.ZERO
 	truck.reset_physics_interpolation()
 	_update_vehicle_grounding(0.0,true)
+
+func _warm_player_materials()->void:
+	if DisplayServer.get_name()=="headless":return
+	# Compile the authored clothing under the existing workshop light before
+	# play. Its first live light variant otherwise stalls the first deployment.
+	# The loading screen covers this short render-only warmup; no actor physics,
+	# simulation time, input capture or save state is advanced here.
+	var cover:=ColorRect.new()
+	cover.color=Color("111820")
+	cover.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	hud.root.add_child(cover)
+	hud.root.move_child(cover,0)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var old_camera:Transform3D=camera.global_transform
+	var pose:Transform3D=car_visual.global_transform
+	pose.origin=car_visual.to_global(Vector3(3.1,0,.7))
+	player_visual.visible=true
+	player_visual.update_actor(0.0,pose,car_visual.global_transform,false,Vector3.ZERO,0.0,false,true)
+	camera.global_position=car_visual.to_global(Vector3(4.8,1.5,-2.3))
+	camera.look_at(pose.origin+Vector3(0,.95,0))
+	var started_at:=Time.get_ticks_msec()
+	for light_state in [0.0,1.0]:
+		car_visual.update_visual(0.0,0.0,0.0,light_state,sim.state.upgrades)
+		for frame in 3:
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+	player_material_warmup_ms=Time.get_ticks_msec()-started_at
+	car_visual.update_visual(0.0,0.0,0.0,0.0,sim.state.upgrades)
+	player_visual.visible=false
+	camera.global_transform=old_camera
+	cover.queue_free()
 
 func _run_startup_smoke()->void:
 	# Opt-in exported-entry acceptance only. Normal gameplay/input paths are intact.
@@ -213,8 +273,8 @@ func _run_startup_smoke()->void:
 	var window_size:=window.size
 	var content_size:=window.content_scale_size
 	var expected_image_size:=window_size
-	# The viewport texture excludes letterbox bars. Keep the product's aspect
-	# policy: a 1280x720 window with 1440x900 content renders at 1152x720.
+	# The texture excludes letterbox bars if the window differs from the
+	# product's 1440x810 content aspect; verify the actual fitted image size.
 	if window.content_scale_aspect==Window.CONTENT_SCALE_ASPECT_KEEP and content_size.x>0 and content_size.y>0:
 		var fit:=minf(float(window_size.x)/float(content_size.x),float(window_size.y)/float(content_size.y))
 		expected_image_size=Vector2i(roundi(content_size.x*fit),roundi(content_size.y*fit))
@@ -224,8 +284,11 @@ func _run_startup_smoke()->void:
 	if image!=null and not image.is_empty():
 		image_size=image.get_size()
 		image_saved=image.save_png(screenshot_path)==OK
+	var exported_route:Node=world.get_node_or_null("HavenRouteArt")
 	var checks:={
 		"ready_world":ready_world,
+		"route_art_loaded":is_instance_valid(exported_route) and exported_route.get("_applied")==true and exported_route.get("_anchors").size()==4,
+		"player_visual_loaded":is_instance_valid(player_visual) and player_visual.get("_loaded")==true,
 		"default_main_scene":get_tree().current_scene==self and scene_file_path=="res://main.tscn",
 		"native_gl_renderer":DisplayServer.get_name()!="headless" and RenderingServer.get_current_rendering_method()=="gl_compatibility",
 		"title_panel":hud.modal_kind=="title" and hud.modal.is_visible_in_tree(),
@@ -245,7 +308,7 @@ func _run_startup_smoke()->void:
 	var failures:Array[String]=[]
 	for key:String in checks:
 		if not checks[key]:failures.append(key)
-	var report:={"completed":failures.is_empty(),"checks":checks,"failures":failures,
+	var report:={"completed":failures.is_empty(),"checks":checks,"failures":failures,"build_version":ProjectSettings.get_setting("application/config/version"),"player_material_warmup_ms":player_material_warmup_ms,
 		"ready_world":ready_world,"modal_kind":hud.modal_kind,"title":title_view.title_label.text,"subtitle":title_view.subtitle_label.text,"controls":controls,
 		"title_scene":title_scene.debug_snapshot() if is_instance_valid(title_scene) else {},
 		"title_settle_frames":title_settle_frames,
@@ -315,6 +378,11 @@ func _make_actors()->void:
 	car_visual=VehicleVisual.new()
 	truck.add_child(car_visual)
 	car_visual.setup()
+	player_visual=PlayerVisual.new()
+	add_child(player_visual)
+	player_visual.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+	player_visual.setup()
+	player_visual.visible=false
 	camera=Camera3D.new()
 	camera.name="View"
 	camera.current=true
@@ -342,9 +410,8 @@ func _make_interactions()->void:
 		interact_points[site]=point
 		var title={"A":"A  仓库装卸区 · 物资在库内","B":"B  维修站装卸区 · 设备在车间","C":"C  工业场装卸区 · 机床在厂房"}[site]
 		_make_label(title,point+Vector3(0,3.0,0),20)
-	_make_label("养护站工作台",interact_points.base+Vector3(0,1.9,0),12)
-	_make_label("住所",interact_points.rest+Vector3(0,2,0),9)
-	_make_label("近郊回收  /  徒步可达",interact_points.recovery+Vector3(0,2,0),15)
+	# Home and the near-base recovery site have physical signs. Close-range
+	# identification belongs to the interaction HUD, not large floating titles.
 	if world.locations.has("winch"):
 		winch_home=world.locations.winch
 		interact_points["winch"]=winch_home+Vector3(0,0,2.6)
@@ -444,6 +511,7 @@ func _physics_process(delta:float)->void:
 			_move_build_camera(delta)
 		return
 	var deployment_target=1.0 if deployed else 0.0
+	caravan_notice_cooldown=maxf(0.0,caravan_notice_cooldown-delta)
 	if deployed and started:
 		var ray_start=truck.position+Vector3(0,1.5,0)+truck.transform.basis.z*0.6
 		var ray_end=ray_start+truck.transform.basis.x*1.95
@@ -462,20 +530,36 @@ func _physics_process(delta:float)->void:
 		_drive(delta)
 	else:
 		_walk(delta)
-		truck.velocity.x=move_toward(truck.velocity.x,0,delta*8)
-		truck.velocity.z=move_toward(truck.velocity.z,0,delta*8)
-		truck.velocity.y-=18*delta
-		truck.move_and_slide()
+		if sim.vehicle_owned():
+			truck.velocity.x=move_toward(truck.velocity.x,0,delta*8)
+			truck.velocity.z=move_toward(truck.velocity.z,0,delta*8)
+			truck.velocity.y-=18*delta
+			truck.move_and_slide()
 		speed=move_toward(speed,0,delta*8)
+	if not caravan_visual.step(delta,speed):
+		speed=0.0
+		truck.velocity=Vector3.ZERO
+		if caravan_notice_cooldown<=0.0:
+			hud.toast("车厢前方有障碍，已停稳。请调整方向或倒车。")
+			caravan_notice_cooldown=3.0
 	_update_vehicle_grounding(delta)
 	var at_base=_at_base()
 	var severe=_severe_weather()
 	var heated=_vehicle_heating()
-	var powered_work=not busy.is_empty() and busy.get("kind","") in ["load","winch"]
+	var powered_work=not busy.is_empty() and busy.get("kind","") in ["load","winch","salvage_plan"]
 	if powered_work and busy.get("site","")=="C" and busy.get("resource","")=="unique" and not sim.state.upgrades.G2:powered_work=false
-	var conditions=WeatherModel.sample(float(sim.state.elapsed))
+	var conditions=_weather_conditions()
 	var context={"at_base":at_base,"driving":driving and absf(speed)>0.15,"speed_ratio":clampf(absf(speed)/14,0,1),"heated":heated,"working":powered_work,"severe":severe,"cold_rate":conditions.cold_rate,"shelter_factor":0.65 if _sheltered_at(_position()+Vector3(0,1.2,0)) else 0.0}
 	sim.tick(delta,context)
+	if sim.vehicle_owned() and at_base and Vector2(truck.position.x,truck.position.z).length()<65.0:
+		if not sim.state.progression.homecoming:
+			_result(sim.opening_action("homecoming"))
+			_sync_opening()
+		if sim.state.progression.trailer_recovered and not sim.state.progression.trailer_home:
+			var all_home=true
+			for pose:Dictionary in caravan_visual.snapshot_poses():
+				if Vector2(pose.position[0],pose.position[2]).length()>65.0:all_home=false
+			if all_home:_result(sim.opening_action("trailer_home"))
 	if at_base and not last_at_base:
 		hud.toast("回到养护站。工作台可以卸货、升级和扩建。")
 		if sim.state.get("recovery_pending",false):
@@ -512,9 +596,23 @@ func _walk(delta:float)->void:
 	player.position.z=clampf(player.position.z,-1950,170)
 
 func _drive(delta:float)->void:
+	if not sim.vehicle_owned():
+		driving=false
+		speed=0.0
+		player.collision_layer=1
+		player.collision_mask=1
+		return
 	var throttle=float(_key_down(KEY_W))-float(_key_down(KEY_S))
+	for car:Dictionary in sim.state.caravan.cars:
+		if car.attached and car.deployed:
+			throttle=0.0
+			speed=0.0
+			if caravan_notice_cooldown<=0.0 and (_key_down(KEY_W) or _key_down(KEY_S)):
+				hud.toast("请先收起已展开的车厢。V 打开车组管理。")
+				caravan_notice_cooldown=3.0
 	var steering=float(_key_down(KEY_A))-float(_key_down(KEY_D))
 	if sim.state.fuel<=0:throttle=0
+	if caravan_visual.transitioning():throttle=0.0;speed=0.0
 	var max_speed=8.0 if deployed else 14.0
 	var health_factor=clampf(float(sim.state.vehicle.mobility)/100.0,0.3,1.0)
 	if throttle>0:
@@ -612,6 +710,7 @@ func _process(delta:float)->void:
 			get_tree().quit()
 			return
 	if not ready_world:return
+	_update_player_visual(delta)
 	if started and not hud.modal.visible:
 		_update_camera(delta)
 		_update_interaction()
@@ -619,7 +718,7 @@ func _process(delta:float)->void:
 		expedition_sites.set_work("",-1.0,truck.global_transform)
 		for facility in facility_nodes.values():facility.set_work(-1.0)
 	if is_instance_valid(weather_visual):
-		weather_visual.update_weather(WeatherModel.sample(float(sim.state.elapsed)),float(sim.state.elapsed),delta,_sheltered_at(camera.global_position),not started or hud.modal.visible or build_mode or not window_focused)
+		weather_visual.update_weather(_weather_conditions(),float(sim.state.elapsed),delta,_sheltered_at(camera.global_position),not started or hud.modal.visible or build_mode or not window_focused)
 	if started and not verification and telemetry_time>3:
 		frame_times.append(delta*1000)
 		if frame_times.size()>6000:frame_times.pop_front()
@@ -632,6 +731,15 @@ func _process(delta:float)->void:
 		if started:_update_waypoint()
 	if hud.modal.visible:hud.prompt.text=""
 
+func _update_player_visual(delta:float,animate:bool=true)->void:
+	if not is_instance_valid(player_visual):return
+	player_visual.visible=started
+	if not started:return
+	var pose:Transform3D=player.get_global_transform_interpolated()
+	pose.basis=Basis(Vector3.UP,yaw)
+	var can_animate:bool=animate and not hud.modal.visible and not build_mode and window_focused
+	player_visual.update_actor(delta,pose,car_visual.get_global_transform_interpolated(),driving,player.velocity,steer,can_animate,build_mode)
+
 func _update_camera(delta:float)->void:
 	if build_mode:
 		var desired=build_target+Vector3(0,build_zoom,build_zoom*0.52)
@@ -642,12 +750,17 @@ func _update_camera(delta:float)->void:
 		var interpolated=truck.get_global_transform_interpolated()
 		var carpos=interpolated.origin
 		var angle=interpolated.basis.get_euler().y+car_orbit
-		var distance=7.6
-		var offset=Basis(Vector3.UP,angle)*Vector3(0,0,distance)
-		var desired=carpos+offset+Vector3(0,3.4-car_pitch*4,0)
+		var attached_count=CaravanModel.attached_cars(sim.state.caravan).size()
+		var distance=7.6+float(attached_count)*7.2
+		var carriage_height=0.0
+		for car:Dictionary in CaravanModel.attached_cars(sim.state.caravan):carriage_height=maxf(carriage_height,0.92+float(car.floors)*2.5)
+		var offset=Basis(Vector3.UP,angle)*Vector3(0.0 if attached_count==0 else 4.5+float(attached_count)*1.5,0,distance)
+		var camera_height=3.4-car_pitch*4 if attached_count==0 else carriage_height+6.0+float(attached_count)*2.2-car_pitch*4
+		var desired=carpos+offset+Vector3(0,camera_height,0)
 		desired.y=maxf(desired.y,world.ground_height(desired.x,desired.z)+1.8)
 		var query=PhysicsRayQueryParameters3D.create(carpos+Vector3(0,1.5,0),desired)
 		query.exclude=[truck.get_rid(),player.get_rid()]
+		query.exclude+=caravan_visual.actor_rids()
 		var obstruction=get_world_3d().direct_space_state.intersect_ray(query)
 		if not obstruction.is_empty():desired=obstruction.position+obstruction.normal*0.35
 		var next_position=camera.position.lerp(desired,1-exp(-delta*9))
@@ -657,7 +770,7 @@ func _update_camera(delta:float)->void:
 		var final_obstruction=get_world_3d().direct_space_state.intersect_ray(query)
 		if not final_obstruction.is_empty():next_position=final_obstruction.position+final_obstruction.normal*0.35
 		camera.position=next_position
-		camera.look_at(carpos+Vector3(0,1.35,0))
+		camera.look_at(carpos+Vector3(0,1.35,0)-(interpolated.basis.z*6.0 if attached_count>0 else Vector3.ZERO))
 	else:
 		camera.position=player.get_global_transform_interpolated().origin+Vector3(0,1.65,0)
 		camera.rotation=Vector3(pitch,yaw,0)
@@ -706,7 +819,7 @@ func _world_pointer_position(position:Vector2)->bool:
 	return position.is_finite() and get_viewport().get_visible_rect().has_point(position) and not hud.blocks_world_pointer(position)
 
 func _handle_mouse_motion(event:InputEventMouseMotion)->void:
-	if not ready_world or not started or not window_focused or hud.modal.visible or build_mode:
+	if not ready_world or not started or not window_focused or hud.modal.visible or build_mode or hud.task_open:
 		_reset_look_reference()
 		return
 	var movement=Vector2.ZERO
@@ -739,6 +852,7 @@ func _apply_look_delta(movement:Vector2)->void:
 		pitch=clampf(pitch-movement.y*0.0023*mouse_sensitivity,-1.35,1.3)
 
 func _keyboard_look(delta:float)->void:
+	if hud.task_open:return
 	var x=float(_key_down(KEY_RIGHT))-float(_key_down(KEY_LEFT))
 	var y=float(_key_down(KEY_DOWN))-float(_key_down(KEY_UP))
 	_apply_look_delta(Vector2(x,y)*delta*500)
@@ -792,20 +906,28 @@ func _unhandled_input(event:InputEvent)->void:
 				if started and not build_mode:
 					if hud.modal.visible:_close_panel()
 					else:_show_inventory()
+			KEY_V:
+				if started and not hud.modal.visible and not build_mode:_show_caravan()
 			KEY_B:
 				if started and not hud.modal.visible and not build_mode:_begin_build("floor")
+			KEY_J:
+				if started and not hud.modal.visible and not build_mode:
+					hud.toggle_task_details()
+			KEY_I:
+				if started and not hud.modal.visible and not build_mode:
+					hud.toggle_vitals_details()
 			KEY_R:
 				if build_mode and not hud.modal.visible:
 					build_rotation=(build_rotation+1)%4
 					_update_build_preview()
 			KEY_X:
-				if started and not hud.modal.visible and not build_mode and (driving or player.position.distance_to(truck.position)<7):
+				if started and sim.vehicle_owned() and not hud.modal.visible and not build_mode and (driving or player.position.distance_to(truck.position)<7):
 					deployed=not deployed
 					hud.toast("正在展开工作平台。" if deployed else "正在收起工作平台。")
 			KEY_H:
-				if started and not hud.modal.visible and not build_mode and (driving or player.position.distance_to(truck.position)<6):_result(sim.emergency_repair())
+				if started and sim.vehicle_owned() and not hud.modal.visible and not build_mode and (driving or player.position.distance_to(truck.position)<6):_result(sim.emergency_repair())
 			KEY_L:
-				if started:car_visual.set_lights(not car_visual.get_meta("lights_on",false)); car_visual.set_meta("lights_on",not car_visual.get_meta("lights_on",false))
+				if started and sim.vehicle_owned():car_visual.set_lights(not car_visual.get_meta("lights_on",false)); car_visual.set_meta("lights_on",not car_visual.get_meta("lights_on",false))
 			KEY_F5:
 				if started:_save(true)
 	if build_mode and not hud.modal.visible and event is InputEventMouseButton:
@@ -830,12 +952,39 @@ func _at_base()->bool:
 	return Vector2(_position().x,_position().z).length()<70
 
 func _severe_weather()->bool:
-	return bool(WeatherModel.sample(float(sim.state.elapsed)).severe)
+	return bool(_weather_conditions().severe)
+
+func _weather_conditions()->Dictionary:
+	var conditions:Dictionary=WeatherModel.sample(sim.weather_elapsed())
+	if not sim.state.progression.homecoming and not sim.state.progression.legacy:
+		conditions["onboarding"]=true
+		conditions.next_label="取得主车并返家后，开始播报冷锋"
+	return conditions
+
+func _sync_opening()->void:
+	if not is_instance_valid(opening_sites):return
+	opening_sites.refresh(sim.state)
+	if not sim.vehicle_owned():
+		driving=false
+		deployed=false
+		deployment=0.0
+		speed=0.0
+		car_visual.set_lights(bool(sim.state.progression.installed.power))
+		player.collision_layer=1
+		player.collision_mask=1
+
+func _show_opening(key:String)->void:
+	opening_flow.show_site(key)
+
+func _opening_action(payload:Dictionary)->void:
+	opening_flow.act(payload)
 
 func _vehicle_heating()->bool:
-	return (driving or (deployed and player.position.distance_to(truck.position)<4.0)) and sim.state.fuel>0
+	return sim.vehicle_owned() and (driving or (deployed and player.position.distance_to(truck.position)<4.0)) and sim.state.fuel>0
 
 func _sheltered_at(point:Vector3)->bool:
+	if is_instance_valid(opening_sites) and opening_sites.shelter_at(point):return true
+	if is_instance_valid(caravan_visual) and not caravan_visual.inside_car(point-Vector3(0,1.2,0)).is_empty():return true
 	if world.shelter_at(point):return true
 	for part in sim.state.buildings:
 		if part.kind!="roof" or float(part.health)<=0:continue
@@ -849,12 +998,15 @@ func _update_interaction()->void:
 		return
 	if driving:
 		expedition_sites.set_active("")
-		hud.prompt.text="E 下车   ·   X 收展   ·   空格 手刹"
+		hud.prompt.text="E 下车   ·   X 平台收展   ·   V 车组   ·   空格 手刹"
 		nearest="vehicle_exit"
 		return
 	nearest=""
 	var distance=4.0
 	for key in interact_points:
+		if key=="opening:truck":continue
+		if key=="opening:trailer" and sim.state.progression.trailer_recovered:continue
+		if key=="recovery" and not sim.state.progression.legacy:continue
 		var d=player.position.distance_to(interact_points[key])
 		if salvage_points.has(key) and not _node_accessible(key):continue
 		if key.begins_with("facility:") and not _facility_accessible(key.trim_prefix("facility:")):continue
@@ -862,9 +1014,11 @@ func _update_interaction()->void:
 			distance=d
 			nearest=key
 	if player.position.distance_to(truck.position)<3.4 and nearest=="":
-		nearest="vehicle"
+		nearest="vehicle" if sim.vehicle_owned() else "opening:truck"
 	var prompts={"base":"E 使用工作台 · 卸货 / 升级 / 维修","rest":"E 进入住所整备","vehicle":"E 驾驶工程车   ·   X 收展","A":"E 查看仓库物资","B":"E 拆卸维修站设备","C":"E 查看机床与运输物资","recovery":"E 搜集近郊应急物资","cache":"E 回收撤回时留下的货物","winch":"E 用绞盘拖开钢架（可选捷径）"}
 	hud.prompt.text=prompts.get(nearest,"")
+	if nearest.begins_with("opening:"):
+		hud.prompt.text="E "+OpeningFlow.TITLES.get(nearest.trim_prefix("opening:"),"查看物资")
 	if salvage_points.has(nearest):
 		var station:Dictionary=salvage_points[nearest]
 		var site:Dictionary=sim.state.sites[station.site]
@@ -874,13 +1028,37 @@ func _update_interaction()->void:
 			var remaining=0
 			for resource in station.resources:remaining+=int(site.remaining[resource])
 			status="已搬空" if remaining==0 else "有物资"
+			var plan:Dictionary=sim.state.get("salvage_plan",{})
+			if plan.get("phase","")=="assigned" and nearest==str(plan.get("site",""))+"_parts":status="回收计划待作业"
 		hud.prompt.text=str(station.prompt)+" · "+status
 	elif nearest.begins_with("facility:"):hud.prompt.text="E 使用"+NAMES[nearest.trim_prefix("facility:")]
+	var carriage_interaction:Dictionary=caravan_visual.nearest_interaction(player.position,3.0)
+	if not carriage_interaction.is_empty() and (nearest.is_empty() or player.position.distance_to(carriage_interaction.position)<distance):
+		nearest="caravan"
+		hud.prompt.text={"entry":"E 进入车厢","exit":"E 走出车厢","lift":"E 使用层间升降台","manage":"E 布置车厢"}.get(str(carriage_interaction.kind),"E 管理车厢")+"  ·  V 车组"
 	expedition_sites.set_active(nearest if salvage_points.has(nearest) and busy.is_empty() else "")
 	if not busy.is_empty():hud.prompt.text=""
 
 func _interact()->void:
 	if not busy.is_empty():return
+	if nearest.begins_with("opening:"):
+		_show_opening(nearest.trim_prefix("opening:"))
+		return
+	if nearest=="caravan":
+		var interaction:Dictionary=caravan_visual.nearest_interaction(player.position,3.0)
+		if interaction.is_empty():return
+		var id=int(interaction.car_id)
+		match str(interaction.kind):
+			"entry":_caravan_travel(id,0)
+			"exit":_caravan_exit(id)
+			"lift":
+				_open_cursor()
+				var car:Dictionary=CaravanModel.get_car(sim.state.caravan,id)
+				var rows:Array=[]
+				for f in range(int(car.get("floors",1))):rows.append({"label":"前往 %d 层"%(f+1),"command":"caravan_enter","payload":{"id":id,"floor":f}})
+				hud.show_panel("caravan_lift","车厢升降台","选择要前往的楼层。",rows)
+			_:_show_caravan(id,int(interaction.get("floor",0)))
+		return
 	if nearest.begins_with("facility:"):
 		_show_facility(nearest.trim_prefix("facility:"))
 		return
@@ -889,6 +1067,7 @@ func _interact()->void:
 		return
 	match nearest:
 		"vehicle":
+			if not sim.vehicle_owned():_show_opening("truck");return
 			driving=true
 			player.collision_layer=0
 			player.collision_mask=0
@@ -948,12 +1127,12 @@ func _exit_vehicle()->bool:
 func _refresh_hud(delta:float)->void:
 	hud.refresh(sim.state,sim.cargo_weight(),sim.cargo_capacity(),delta)
 	hud.set_world_context(driving,player.position.distance_to(truck.position),_at_base(),absf(speed)*3.6)
-	hud.objective.text=sim.get_objective()
+	hud.set_objective(sim.get_objective())
 	var loc="养护站" if _at_base() else "丘陵荒野"
 	for key in ["A","B","C"]:
 		if _position().distance_to(world.locations[key])<70:loc={"A":"近镇仓库","B":"山坡维修站","C":"旧工业场"}[key]
 	hud.compass.text=loc
-	var conditions=WeatherModel.sample(float(sim.state.elapsed))
+	var conditions=_weather_conditions()
 	var shelter="固定基地安全区" if _at_base() else "屋顶避风 · 仍会失温" if _sheltered_at(_position()+Vector3(0,1.2,0)) else "开放地带"
 	if driving and not _at_base():shelter="车内暖风 · 消耗燃料" if sim.state.fuel>0 else "车内 · 无燃料供暖"
 	elif not _at_base() and _vehicle_heating():shelter="展开车旁暖区 · 消耗燃料"
@@ -978,9 +1157,10 @@ func _update_waypoint()->void:
 	var target=_navigation_destination()
 	var p:Vector3=world.locations[target]
 	var title={"base":"家","A":"A 仓库","B":"B 维修站","C":"C 工业场","recovery":"近郊回收","cache":"遗留物资"}.get(target,target)
+	if target.begins_with("opening_"):title=OpeningFlow.TITLES.get(target.trim_prefix("opening_"),target)
 	if salvage_points.has(salvage_target):
 		var station:Dictionary=salvage_points[salvage_target]
-		if _position().distance_to(world.locations[station.site])<80:
+		if str(station.site)==target and _position().distance_to(world.locations[station.site])<80:
 			p=station.position
 			title=station.title
 	waypoint.position=p+Vector3(0,9,0)
@@ -993,7 +1173,8 @@ func _update_waypoint()->void:
 	if absf(relative)>PI*0.65:direction="后方"
 	var local_target=salvage_points.has(salvage_target) and p==salvage_points[salvage_target].position
 	waypoint.pixel_size=0.004 if local_target else 0.045
-	var threshold=4.0 if local_target else 35.0
+	var threshold=4.0 if local_target or target.begins_with("opening_") else 35.0
+	hud.set_bearing(view_angle,relative,distance>threshold)
 	hud.navigation.text=("%s · 直线 %d m · %s"%[title,int(distance),direction]) if distance>threshold else ""
 	waypoint.visible=distance>threshold and distance<1900 and not build_mode
 	if local_target:waypoint.position=p+Vector3(0,2.8,0)
@@ -1001,24 +1182,45 @@ func _update_waypoint()->void:
 
 func _navigation_destination()->String:
 	if not navigation_target.is_empty() and world.locations.has(navigation_target):return navigation_target
-	var target="A"
-	if sim.state.upgrades.G1:target="B"
-	if sim.state.upgrades.G2:target="C"
-	if not sim.state.cargo_unique.is_empty() or not sim.state.stored_unique.is_empty() or sim.state.upgrades.workshop or sim.state.complete:target="base"
-	return target
+	var target=sim.objective_target()
+	if opening_sites.points.has(target):target="opening_"+target
+	return target if world.locations.has(target) else "base"
 
 func _show_map()->void:
 	var map_states:Dictionary=sim.state.sites.duplicate(true)
 	if sim.state.has("recovery_cache"):
 		map_states["cache"]={"remaining":sim.state.recovery_cache.cargo.duplicate(true)}
+		var plan:Dictionary=sim.state.get("salvage_plan",{})
+		if plan.get("phase","")=="cached":
+			var reward:Dictionary=sim.salvage_offer(str(plan.site)).reward
+			for resource in reward:map_states.cache.remaining[resource]+=int(reward[resource])
 	route_planner.configure(world._roads,world.locations)
-	var conditions=WeatherModel.sample(float(sim.state.elapsed))
+	var conditions=_weather_conditions()
 	var info:Dictionary={"fuel":float(sim.state.fuel),"forecast":"%s %d°C · %d:%02d 后%s。金线从工程车出发；选择地点后确认。"%[conditions.label,roundi(conditions.temperature),int(conditions.next_in)/60,int(conditions.next_in)%60,conditions.next_label]}
-	for key in ["base","A","B","C","recovery","cache"]:
+	var visible_locations:Dictionary=world.locations.duplicate()
+	if not sim.state.progression.legacy:
+		visible_locations.erase("recovery")
+		if not sim.vehicle_owned():
+			for key in ["A","B","C","winch","opening_trailer"]:visible_locations.erase(key)
+		for key in opening_sites.points:
+			map_states["opening_"+key]={"description":OpeningFlow.TITLES[key]+" · 徒步调查 / E交互"}
+	info["vehicle_owned"]=sim.vehicle_owned()
+	info["walking"]=not sim.vehicle_owned()
+	if conditions.get("onboarding",false):info.forecast="近郊探索天气平稳。首次将主车开回基地后，开始播报冷锋；金线表示已知道路。"
+	if not sim.vehicle_owned():info.forecast="近郊步行图 · 金线按已知道路从人物位置出发；补给与维修部件可沿路搜集。"
+	for key in visible_locations:
 		if not world.locations.has(key):continue
-		var route:Dictionary=route_planner.plan(truck.position,key,sim.state.get("winch_cleared",false))
+		var route:Dictionary=route_planner.plan(truck.position if sim.vehicle_owned() else player.position,key,sim.state.get("winch_cleared",false))
 		info[key]={"route":route,"estimate":route_planner.estimate(route,sim.state.upgrades.G3)}
-	hud.show_map(world.locations,_position(),truck.position,world._roads,map_states,_navigation_destination(),sim.state.get("winch_cleared",false),info)
+	var map_roads:Array=world._roads
+	if not sim.vehicle_owned():
+		map_roads=[]
+		for road in world._roads:
+			var local_road:Array=[]
+			for point in road:
+				if Vector2(point.x,point.z).length()<430:local_road.append(point)
+			if local_road.size()>1:map_roads.append(local_road)
+	hud.show_map(visible_locations,_position(),truck.position,map_roads,map_states,_navigation_destination(),sim.state.get("winch_cleared",false),info)
 
 func _node_for_resource(site:String,resource:String)->String:
 	return site+("_unique" if resource=="unique" else "_supply" if resource in ["P","F"] else "_parts")
@@ -1043,16 +1245,20 @@ func _open_cursor()->void:
 	if is_instance_valid(player):player.velocity=Vector3.ZERO
 	if is_instance_valid(truck):truck.velocity=Vector3.ZERO
 
-func _sync_pointer_policy()->void:
+func _sync_pointer_policy(stop_motion:bool=true)->void:
 	_reset_look_reference()
 	if remote_preview:remote_look=true
-	if remote_look or not ready_world or not started or not window_focused or build_mode or hud.modal.visible:
-		_open_cursor()
+	if remote_look or not ready_world or not started or not window_focused or build_mode or hud.modal.visible or hud.task_open:
+		if stop_motion:_open_cursor()
+		else:
+			ignore_capture_motion=true
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	else:
 		ignore_capture_motion=true
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 func _close_panel()->void:
+	if load_scene_blocked:return
 	if not started:
 		if hud.modal_kind in ["confirm","settings","help"]:_show_title()
 		return
@@ -1076,11 +1282,12 @@ func _show_help()->void:
 	_open_cursor()
 	hud.show_panel("help","操作帮助","从林间养护站出发，把荒野中的物资与设备带回家。",[
 		{"heading":"步行与驾驶"},{"text":"WASD 移动或驾驶 · 鼠标观察 · E 交互 / 上下车\n步行 Shift 快走、空格跳跃；驾驶时空格手刹。"},
-		{"heading":"远征与整备"},{"text":"M 地图 · Tab 行装与货舱 · X 收展工作平台\nH 应急修理 · L 车灯 · B 基地建造 · F5 保存"},
+		{"heading":"远征与整备"},{"text":"M 地图 · Tab 行装与货舱 · X 收展工作平台\nI 精确状态 · J 完整任务详情\nH 应急修理 · L 车灯 · B 基地建造 · F5 保存"},
 		{"heading":"随时返回"},{"text":"Esc 取消作业或暂停 · F8 释放鼠标\n操作模式与画面选项可在设置中调整。"},
 		{"label":"返回暂停菜单" if started else "返回主菜单","command":"pause" if started else "title"}])
 
 func _new_game()->void:
+	load_scene_blocked=false
 	if is_instance_valid(title_scene):title_scene.exit()
 	_reset_transient_vehicle_controls()
 	sim.new_game()
@@ -1097,8 +1304,7 @@ func _new_game()->void:
 	_restore_cache()
 	_restore_winch()
 	player.position=Vector3(-3,0.35,18)
-	truck.position=Vector3(5,0.35,7)
-	truck.rotation=Vector3.ZERO
+	truck.global_transform=opening_sites.truck_transform()
 	player.velocity=Vector3.ZERO
 	truck.velocity=Vector3.ZERO
 	driving=false
@@ -1113,9 +1319,11 @@ func _new_game()->void:
 	player.reset_physics_interpolation()
 	truck.reset_physics_interpolation()
 	_sync_buildings()
+	_sync_caravan(true)
+	_sync_opening()
 	started=true
 	_close_panel()
-	hud.toast("先靠近工程车按 E 上车。M 地图查看仓库方向，回来后到工作台卸货。")
+	hud.toast("先在住所落脚。M 查看近郊补给与工具路线，E 搜集，Tab 查看随身背包。")
 
 func _show_pause()->void:
 	_open_cursor()
@@ -1131,6 +1339,7 @@ func _show_inventory()->void:
 	hud.show_inventory(_inventory_model())
 
 func _inventory_action_error(command:String)->String:
+	if command in ["repair","portable_refuel"] and not sim.vehicle_owned():return "先找到并修复主车。"
 	match command:
 		"eat":
 			if sim.state.food_bundles<=0:return "补给已用完，可前往近郊回收点补充。"
@@ -1152,6 +1361,10 @@ func _inventory_action(command:String,label:String)->Dictionary:
 	return {"command":command,"label":label,"payload":null,"enabled":reason.is_empty(),"reason":reason}
 
 func _inventory_model()->Dictionary:
+	if not sim.state.progression.legacy:return opening_flow.inventory_model()
+	return _legacy_inventory_model()
+
+func _legacy_inventory_model()->Dictionary:
 	var items:Array=[]
 	items.append({"id":"food","label":"食物饮水套装","category":"supplies","icon":"food","quantity":sim.state.food_bundles,"description":"密封口粮与饮水，出发前的基本补给。","use":"使用一份恢复食物、饮水各 30。","unit_weight":null,"total_weight":null,"weight_note":"与工具统一预留 3 kg，不按剩余份数减重。","actions":[_inventory_action("eat","使用一份补给")]})
 	items.append({"id":"repair_kit","label":"应急修理包","category":"supplies","icon":"kit","quantity":sim.state.repair_kits,"description":"只用于抢修最弱的车辆系统。","use":"低于 40% 恢复至 40%；否则恢复至 60%。更完整的维修需要返回基地。","unit_weight":null,"total_weight":null,"weight_note":"计入工具与补给预留的 3 kg。","actions":[_inventory_action("repair","修理最弱系统")]})
@@ -1163,6 +1376,10 @@ func _inventory_model()->Dictionary:
 		items.append({"id":key,"label":"备用燃料" if key=="F" else NAMES[key],"category":"supplies" if key=="F" else "materials","icon":icons[key],"quantity":amount,"description":descriptions[key],"use":"每次最多向油箱补入 20 点，按实际缺口消耗。" if key=="F" else "回家卸货后进入基地库存，供建造和制作使用。","unit_weight":unit,"total_weight":amount*unit,"actions":[_inventory_action("portable_refuel","给工程车加油")] if key=="F" else []})
 	var uses={"winch_drum":"卸货后安装 G1 绞盘，解锁牵引钢架和辅助装卸。","electric_hoist":"卸货后安装 G2 吊臂与货架，增加载重并加快机床装卸。","machine":"卸货后建设精密工坊，再制作效率改装。"}
 	var equipment_icons={"winch_drum":"winch","electric_hoist":"hoist","machine":"machine"}
+	var plan:Dictionary=sim.state.get("salvage_plan",{})
+	if plan.get("phase","")=="loaded":
+		var offer:Dictionary=sim.salvage_offer(str(plan.site))
+		items.append({"id":"salvage_plan","label":str(offer.title)+"包","category":"equipment","icon":"boards","quantity":1,"description":"计划 #%d · 已装车的密封回收包。"%int(plan.id),"use":"回家卸货后拆包入库："+_salvage_contents(offer.reward),"unit_weight":offer.weight,"total_weight":offer.weight,"actions":[_inventory_action("base","回基地卸货")]})
 	for key in sim.state.cargo_unique:
 		var weight=sim._unique_weight(key)
 		items.append({"id":key,"label":Simulation.LABELS[key],"category":"equipment","icon":equipment_icons[key],"quantity":1,"description":"已固定在工程车货舱中的回收设备。","use":uses[key],"unit_weight":weight,"total_weight":weight,"actions":[]})
@@ -1172,20 +1389,67 @@ func _stock_text()->String:
 	var m:Dictionary=sim.state.materials
 	return "废金属 %d  ·  机械件 %d  ·  电气件 %d  ·  建材 %d  ·  基地燃料 %.1f"%[m.S,m.M,m.E,m.P,sim.state.base_fuel]
 
+func _salvage_contents(reward:Dictionary)->String:
+	var bits:Array[String]=[]
+	for key in ["S","M","E","P"]:
+		if int(reward.get(key,0))>0:bits.append("%s %d"%[NAMES[key],int(reward[key])])
+	return " · ".join(bits)
+
+func _salvage_plan_rows()->Array:
+	var rows:Array=[]
+	var plan:Dictionary=sim.state.get("salvage_plan",{})
+	var phase=str(plan.get("phase",""))
+	rows.append({"heading":"回收计划 · 已完成 %d 趟"%int(sim.state.get("salvage_completed",0))})
+	rows.append({"text":"先从站点搬走独特设备，再回基地安排重复回收。现场打包、开车带回、卸货入库；每次只安排一处，不重置原来的设备与物资。"})
+	if not plan.is_empty():
+		rows.append({"heading":"当前计划 #%d · %s"%[int(plan.id),str(sim.salvage_offer(str(plan.site)).title)]})
+		rows.append({"text":sim.get_objective()})
+		rows.append({"label":"标记当前目的地","command":"plan_track"})
+		if phase=="assigned":rows.append({"label":"取消本次计划 · 不消耗材料","command":"plan_cancel"})
+		elif phase=="loaded":rows.append({"label":"卸下回收包与全部货物","command":"unload"})
+		else:rows.append({"text":"回收包留在遗留物资点，取回后才能卸货或安排下一趟。"})
+	route_planner.configure(world._roads,world.locations)
+	for site in ["A","B","C"]:
+		var offer:Dictionary=sim.salvage_offer(site)
+		var locked=not bool(offer.ok)
+		var committed=phase in ["loaded","cached"]
+		rows.append({"heading":"%s · %s"%[site,str(offer.title)]})
+		rows.append({"text":"入库材料：%s\n整包 %.0f kg · 现场作业 %.0f 秒 · 当前空位 %.1f kg"%[_salvage_contents(offer.reward),float(offer.weight),float(offer.seconds),maxf(0,sim.cargo_capacity()-sim.cargo_weight())]})
+		var route:Dictionary=route_planner.plan(world.locations.base,site,sim.state.get("winch_cleared",false))
+		var estimate:Dictionary=route_planner.estimate(route,sim.state.upgrades.G3)
+		if bool(estimate.get("fuel_estimate_available",false)):
+			var low=float(estimate.fuel_min)*2.0+float(offer.seconds)/30.0
+			var high=float(estimate.fuel_max)*2.0+float(offer.seconds)/30.0
+			rows.append({"text":"往返驾驶与作业约耗油 %.1f–%.1f · 油箱 %.1f / 80%s。估算不含绕路、碰撞和停车供暖。"%[low,high,float(sim.state.fuel)," · 建议先补油" if float(sim.state.fuel)<high else ""]})
+		else:rows.append({"text":"此路线油耗暂不能可靠估计，出发前请检查地图与燃料。"})
+		var selected=phase=="assigned" and str(plan.site)==site
+		rows.append({"label":("已安排 · " if selected else "安排 · ")+str(offer.title),"command":"plan_select","payload":site,"disabled":locked or committed or selected,"reason":str(offer.message) if locked else "先运回当前回收包" if committed else ""})
+	rows.append({"label":"近郊应急回收 · 步行补燃料和口粮","command":"navigate","payload":"recovery"})
+	return rows
+
 func _show_base(page:String="service")->void:
 	if not _at_base():
 		hud.toast("请回到养护站再进行基地整备。")
 		return
+	if page=="caravan":
+		_show_caravan()
+		return
 	_open_cursor()
 	sim.state.at_base=true
-	var rows:Array=[{"tabs":[{"label":"整备补给","command":"base","payload":"service"},{"label":"车辆升级","command":"base","payload":"upgrades"},{"label":"基地设施","command":"base","payload":"facilities"},{"label":"建设维修","command":"base","payload":"build"}],"selected":page}]
+	var rows:Array=[{"tabs":[{"label":"整备补给","command":"base","payload":"service"},{"label":"车辆升级","command":"base","payload":"upgrades"},{"label":"车组改装","command":"base","payload":"caravan"},{"label":"回收计划","command":"base","payload":"expeditions"},{"label":"基地设施","command":"base","payload":"facilities"},{"label":"建设维修","command":"base","payload":"build"}],"selected":page}]
 	if page=="service":
-		rows.append_array([{"heading":"本次返家"},{"label":"卸下全部货物与设备","command":"unload"},{"label":"添加 20 点燃料（上限80，按实际缺口）","command":"refuel"},{"label":"休整五分钟（恢复健康与精力）","command":"rest"},{"label":"使用食物与饮水套装","command":"eat"},{"label":"车辆完整维修  /  S2 · M1 · E1","command":"vehicle_repair"},{"label":"制作应急修理包  /  S2 · M1","command":"craft","payload":"repair_kit"}])
-		rows.append({"label":"补充暖炉燃料  /  建材包 P1 → 30分钟","command":"heater","disabled":float(sim.state.heater_minutes)>=120.0})
+		if not sim.state.progression.legacy:
+			rows.append({"heading":"随身物资"})
+			rows.append({"label":"存放背包材料到基地","command":"opening","payload":{"command":"deposit"}})
+			rows.append({"label":"近郊补给 / 工具与修车路线","command":"navigate","payload":"opening_supply"})
+		rows.append_array([{"heading":"本次返家"},{"label":"卸下全部货物与设备","command":"unload"},{"label":"添加 20 点燃料（上限80，按实际缺口）","command":"refuel"},{"label":"休整五分钟（恢复健康与精力）","command":"rest"},{"label":"使用食物与饮水套装","command":"eat"},{"label":"车辆完整维修  /  废金属 2 · 机械件 1 · 电气件 1","command":"vehicle_repair"},{"label":"制作应急修理包  /  废金属 2 · 机械件 1","command":"craft","payload":"repair_kit"}])
+		rows.append({"label":"补充暖炉燃料  /  建材 1 · 最多增加 30 分钟","command":"heater","disabled":float(sim.state.heater_minutes)>=120.0})
 		rows.append({"text":"暖炉余量 %.0f / 120 分钟。住所始终可以避寒；暖炉点燃时帮助恢复体温。"%float(sim.state.heater_minutes)})
+	elif page=="expeditions":
+		rows.append_array(_salvage_plan_rows())
 	elif page=="upgrades":
 		rows.append({"heading":"设备要先运回并卸货，再安装"})
-		for spec in [["G1","绞盘 · 牵引与辅助装卸","S8 · M2 · E1 + 卷筒"],["G2","折叠吊臂与货架 · 160 kg","S12 · M4 · E2 + 葫芦"],["workshop","精密工坊 · 选择安装位置","S8 · M2 · E2 + 机床"],["G3","效率改装 · 驾驶油耗 −15%","S10 · M3 · E3 + 工坊"]]:
+		for spec in [["G1","绞盘 · 牵引与辅助装卸","废金属 8 · 机械件 2 · 电气件 1 · 卷筒"],["G2","折叠吊臂与货架 · 160 kg","废金属 12 · 机械件 4 · 电气件 2 · 葫芦"],["workshop","精密工坊 · 选择安装位置","废金属 8 · 机械件 2 · 电气件 2 · 机床"],["G3","效率改装 · 驾驶油耗 −15%","废金属 10 · 机械件 3 · 电气件 3 · 需工坊"]]:
 			rows.append({"label":("已完成  " if sim.state.upgrades[spec[0]] else "安装  ")+spec[1]+"   /   "+spec[2],"command":"craft","payload":spec[0],"disabled":sim.state.upgrades[spec[0]]})
 	elif page=="facilities":
 		rows.append({"heading":"把回收物资变成出发前的准备"})
@@ -1194,7 +1458,7 @@ func _show_base(page:String="service")->void:
 				rows.append({"label":"定位 "+NAMES[kind]+" · 到设施旁 E 使用","command":"facility_locate","payload":kind})
 				rows.append({"label":"拆除 "+NAMES[kind]+" · 确认全额返料","command":"facility_remove_confirm","payload":kind})
 			else:
-				var cost="S4 · P4" if kind=="fuel_rack" else "S4 · M1 · P4"
+				var cost="废金属 4 · 建材 4" if kind=="fuel_rack" else "废金属 4 · 机械件 1 · 建材 4"
 				rows.append({"label":"建造 "+NAMES[kind]+" / "+cost,"command":"facility_build","payload":kind})
 		rows.append({"text":"燃料架：基地燃料装进货舱，20点占5kg，可在野外靠车补油。\n养护台：S1＋基地燃料1，为指定系统恢复25，最高80；完整维修仍可到100。\n设施每种一座，放在东侧2米网格；可与地板、屋顶组合，取消预览不扣材料。"})
 	else:
@@ -1202,8 +1466,135 @@ func _show_base(page:String="service")->void:
 		for b in sim.state.buildings:
 			if float(b.health)<100:
 				rows.append({"label":"定位损坏构件 #%d · %s · %d%%"%[b.id,NAMES.get(b.kind,b.kind),b.health],"command":"locate_building","payload":b.id})
-	hud.show_panel("base","养护站  /  "+{"service":"整备","upgrades":"升级","build":"建设","facilities":"设施"}.get(page,"建设"),_stock_text(),rows)
+	for row: Dictionary in rows:
+		var command := str(row.get("command",""))
+		if command in ["unload","refuel","vehicle_repair","rest","eat","heater","craft"]:
+			var preview: Dictionary = sim.preview_base_action(command,row.get("payload"))
+			if command in ["unload","refuel","vehicle_repair"] and truck.position.length()>70.0:
+				preview={"ok":false,"message":"先把工程车开回基地。"}
+			if command in ["unload","refuel","vehicle_repair"] and not sim.vehicle_owned():preview={"ok":false,"message":"先去近郊找到并修复主车。"}
+			row["disabled"]=not bool(preview.ok)
+			row["reason"]="" if preview.ok else str(preview.message)
+	hud.show_panel("base","养护站  /  "+{"service":"整备","upgrades":"升级","build":"建设","facilities":"设施","expeditions":"回收计划"}.get(page,"建设"),_stock_text(),rows)
 	hud.modal.set_meta("page",page)
+
+func _sync_caravan(snap:bool=false)->void:
+	if not is_instance_valid(caravan_visual):return
+	caravan_visual.sync(sim.state.caravan,snap)
+
+func _caravan_near(id:int)->bool:
+	var car:Dictionary=CaravanModel.get_car(sim.state.caravan,id)
+	if car.is_empty():return false
+	if driving:return bool(car.attached)
+	var inside:Dictionary=caravan_visual.inside_car(player.position)
+	if int(inside.get("car_id",0))==id:return true
+	return player.position.distance_to(caravan_visual.entry_position(id,0))<7.0
+
+func _caravan_editable()->bool:
+	return _at_base() and Vector2(truck.position.x,truck.position.z).length()<65.0 and absf(speed)<0.15 and busy.is_empty()
+
+func _show_caravan(id:int=0,floor_index:int=0,slot_index:int=-1)->void:
+	if not started or build_mode or not busy.is_empty():return
+	if not sim.vehicle_owned():hud.toast("先徒步取得工具、修复主车，再考虑车厢。");return
+	if not _at_base() and not driving and player.position.distance_to(truck.position)>7.0 and caravan_visual.nearest_interaction(player.position,7.0).is_empty() and caravan_visual.inside_car(player.position).is_empty():
+		hud.toast("靠近主车或车厢，再按 V 管理车组。")
+		return
+	var cars:Array=sim.state.caravan.cars
+	var car:Dictionary=CaravanModel.get_car(sim.state.caravan,id)
+	if car.is_empty() and not cars.is_empty():car=cars[0];id=int(car.id)
+	if not car.is_empty():floor_index=clampi(floor_index,-1,int(car.floors)-1)
+	caravan_selection={"id":id,"floor":floor_index,"slot":slot_index}
+	var chain:Array[String]=[]
+	for linked:Dictionary in CaravanModel.attached_cars(sim.state.caravan):chain.append("%02d号（%d层）"%[linked.id,linked.floors])
+	var catalog:Array=[]
+	for kind in CaravanModel.FURNITURE:
+		var spec:Dictionary=CaravanModel.FURNITURE[kind]
+		if bool(spec.exterior)!=(floor_index<0):continue
+		catalog.append({"kind":kind,"label":spec.label,"cost":CaravanModel.cost_text(spec.cost)})
+	_open_cursor()
+	hud.show_panel("caravan","工程车组  /  编组与布置","",[])
+	var dimensions=Vector2(minf(1160,hud.root.size.x-40),minf(700,hud.root.size.y-40))
+	hud.place(hud.modal,Control.PRESET_CENTER,-dimensions*.5,dimensions)
+	hud.modal_text.hide()
+	var view=CaravanView.new()
+	hud.modal_rows.add_child(view)
+	view.configure({"legacy":sim.state.progression.legacy,"workshop":sim.state.upgrades.workshop,"cars":cars,"car":car,"id":id,"floor":floor_index,"slot":slot_index,"chain":" → ".join(chain) if not chain.is_empty() else "尚未挂接车厢","status":_stock_text()+"  ·  货舱 %.0f / %.0f kg"%[sim.cargo_weight(),sim.cargo_capacity()],"claimed":sim.state.caravan.starter_claimed,"editable":_caravan_editable(),"near":_caravan_near(id) and absf(speed)<0.15,"catalog":catalog,"descriptions":{"bed":"消耗1份补给，小睡两分钟恢复精力。野外仍会受寒，不恢复生命。","locker":"随车时共享货舱容量增加20kg；货物继续由背包统一管理。","rack":"随车时共享货舱容量增加15kg。","desk":"可自由布置的旅行书桌，目前没有加工功能。","lamp":"舱内照明装饰，不提供供暖。","awning":"展开后提供车侧遮棚，收起后随车保存。"}})
+	view.action.connect(_on_action)
+
+func _caravan_command(payload:Dictionary)->void:
+	if not started or build_mode:return
+	var command=str(payload.get("command",""))
+	var id=int(payload.get("id",0))
+	if not busy.is_empty() or absf(speed)>0.15:
+		hud.toast("请先停车并结束当前作业。")
+		return
+	if command in ["deploy","rest"]:
+		if not _caravan_near(id):hud.toast("请靠近这节车厢。");return
+	else:
+		if not _caravan_editable():hud.toast("玩家和主车都回到基地，停稳后再改装编组。");return
+	if caravan_visual.transitioning():hud.toast("等待车厢完成收展后再操作。");return
+	if command=="rest":
+		var inside:Dictionary=caravan_visual.inside_car(player.position)
+		if driving or int(inside.get("car_id",0))!=id: hud.toast("进入装有床铺的车厢后再休息。");return
+	if command=="deploy" and bool(payload.get("value",false)):
+		var error:String=caravan_visual.can_deploy(id)
+		if not error.is_empty():hud.toast(error);return
+	sim.state.at_base=_at_base()
+	# Preview the complete transaction before any world geometry or cost changes.
+	var preview=Simulation.new()
+	preview.state=sim.state.duplicate(true)
+	var result:Dictionary=preview.caravan_action(command,payload)
+	if not result.ok:_result(result);return
+	if command in ["claim","add","floor","attach","detach","forward","backward"] or (command in ["place","move"] and int(payload.get("floor",0))<0):
+		var error:String=caravan_visual.can_configure(preview.state.caravan)
+		if not error.is_empty():hud.toast(error);return
+	var occupant:Dictionary=caravan_visual.inside_car(player.position) if not driving else {}
+	result=sim.caravan_action(command,payload)
+	_result(result)
+	if not result.ok:return
+	_sync_caravan(command in ["claim","add","attach","detach","forward","backward"])
+	if command=="deploy":
+		if not occupant.is_empty():
+			player.position=caravan_visual.entry_position(int(occupant.car_id),int(occupant.floor))
+			player.velocity=Vector3.ZERO
+			player.reset_physics_interpolation()
+		_close_panel()
+		return
+	if not occupant.is_empty() and command not in ["deploy","rest"]:
+		player.position=caravan_visual.entry_position(int(occupant.car_id),int(occupant.floor))
+		player.velocity=Vector3.ZERO
+		player.reset_physics_interpolation()
+	if sim.state.stats.health<=0:_close_panel();_emergency_return();return
+	if command in ["claim","add"]:id=int(sim.state.caravan.next_id)-1
+	_show_caravan(id,int(caravan_selection.floor),int(caravan_selection.slot))
+
+func _caravan_travel(id:int,floor_index:int)->bool:
+	var car:Dictionary=CaravanModel.get_car(sim.state.caravan,id)
+	if car.is_empty() or floor_index<0 or floor_index>=int(car.floors):return false
+	if driving or absf(speed)>0.15 or not busy.is_empty() or not _caravan_near(id):
+		hud.toast("停车下车，靠近车厢入口后再进入。")
+		return false
+	if caravan_visual.transitioning():hud.toast("等待收展完成后再通行。");return false
+	var destination:Vector3=caravan_visual.entry_position(id,floor_index)
+	if not caravan_visual.standing_clear(destination):hud.toast("入口被阻挡，暂时无法通行。");return false
+	_close_panel()
+	player.position=destination
+	player.velocity=Vector3.ZERO
+	yaw=caravan_visual.cars[id].body.global_rotation.y
+	pitch=-0.06
+	player.reset_physics_interpolation()
+	hud.toast("%02d号车厢 · %d层。V 布置，走到升降台按 E 换层。"%[id,floor_index+1])
+	return true
+
+func _caravan_exit(id:int)->bool:
+	if driving or absf(speed)>0.15 or not _caravan_near(id):return false
+	var destination:Vector3=caravan_visual.exit_position(id)
+	if not destination.is_finite():hud.toast("车外没有安全落脚处，请从另一侧或相邻车厢离开。");return false
+	_close_panel()
+	player.position=destination
+	player.velocity=Vector3.ZERO
+	player.reset_physics_interpolation()
+	return true
 
 func _show_loot(site:String,node_id:String="")->void:
 	if not sim.state.sites.has(site):return
@@ -1226,6 +1617,8 @@ func _show_loot(site:String,node_id:String="")->void:
 				var count=0
 				for resource in station.resources:count+=int(info.remaining[resource])
 				note="已取空" if count==0 else "还有物资"
+				var active_plan:Dictionary=sim.state.get("salvage_plan",{})
+				if suffix=="parts" and active_plan.get("phase","")=="assigned" and active_plan.get("site","")==site:note="本次回收计划作业点"
 			rows.append({"label":"标记 "+str(station.title)+"  /  "+note,"command":"mark_salvage","payload":id})
 		hud.show_panel("loot",{"A":"近镇仓库","B":"山坡维修站","C":"旧工业场"}[site]+" · 装卸区","车辆停在这里18米范围内即可从库内装车。",rows)
 		return
@@ -1251,12 +1644,37 @@ func _show_loot(site:String,node_id:String="")->void:
 			var per=float(sim.balance.resources[key].kg)
 			var fit=mini(amount,int(floor(room/per)))
 			rows.append({"label":"装载 %s × %d  /  %.1f kg · 原地剩余 %d"%[NAMES[key],fit,per*fit,amount],"command":"load_item","payload":{"site":site,"node":node_id,"resource":key,"amount":fit},"disabled":not parked or fit<=0})
+	var plan:Dictionary=sim.state.get("salvage_plan",{})
+	if node_id==site+"_parts" and plan.get("site","")==site and plan.get("phase","")=="assigned":
+		var offer:Dictionary=sim.salvage_offer(site)
+		rows.append({"heading":"本次计划 · "+str(offer.title)})
+		rows.append({"text":"打包内容：%s\n整包 %.0f kg，完成后装进车辆，返家卸货才入库。"%[_salvage_contents(offer.reward),float(offer.weight)]})
+		rows.append({"label":"整理并装车 · %.0f 秒"%float(offer.seconds),"command":"plan_work","payload":node_id,"disabled":not parked or room<float(offer.weight)})
+		if room<float(offer.weight):rows.append({"text":"货舱空位不足，先回家卸货；回收计划会保留。"})
 	if not station.unique:
 		if not parked:rows.append({"text":"请把工程车停到装卸区 18 米内；这里的物资会一直保留。"})
 		elif room<0.5:rows.append({"text":"货舱已接近满载，先回家卸货再继续回收。"})
 	if rows.is_empty():rows.append({"text":"这处物资已经取空，空容器留在原地。"})
 	rows.append({"text":"只取货舱能装下的部分；剩余留在这里。作业可随时取消，菜单内暂停生存消耗。"})
 	hud.show_panel("loot",station.title,"载货 %.1f / %.0f kg  ·  车辆距装卸区 %.0f m"%[sim.cargo_weight(),sim.cargo_capacity(),truck.position.distance_to(interact_points[site])],rows)
+
+func _start_salvage_plan(node_id:String)->void:
+	if not busy.is_empty() or not _node_accessible(node_id):return
+	var plan:Dictionary=sim.state.get("salvage_plan",{})
+	if plan.is_empty() or plan.get("phase","")!="assigned" or node_id!=str(plan.site)+"_parts":return
+	var site=str(plan.site)
+	var offer:Dictionary=sim.salvage_offer(site)
+	if not bool(offer.ok):return
+	if truck.position.distance_to(interact_points[site])>18:
+		hud.toast("请把工程车停到装卸点18米以内。")
+		return
+	if sim.cargo_weight()+float(offer.weight)>sim.cargo_capacity():
+		hud.toast("回收包需要 %.0f kg 空位，请先卸货。"%float(offer.weight))
+		return
+	busy={"kind":"salvage_plan","node":node_id,"site":site,"remaining":float(offer.seconds),"total":float(offer.seconds),"origin":player.position}
+	_close_panel()
+	deployed=true
+	hud.toast("开始整理回收包。Esc或离开现场可取消；完成后再装车。")
 
 func _start_preparing(node_id:String)->void:
 	if not busy.is_empty() or not _node_accessible(node_id):return
@@ -1276,21 +1694,54 @@ func _show_unload_receipt(receipt:Dictionary)->void:
 		if int(receipt.materials.get(key,0))>0:rows.append({"text":NAMES[key]+"  +%d"%int(receipt.materials[key])})
 	if float(receipt.F)>0:rows.append({"text":"基地燃料  +%.1f"%float(receipt.F)})
 	for unique in receipt.unique:rows.append({"heading":"设备入库 · "+str(Simulation.LABELS.get(unique,unique))})
+	if receipt.has("salvage"):
+		rows.append({"heading":"回收计划 #%d 已完成 · %s"%[int(receipt.salvage.id),str(receipt.salvage.title)]})
+		rows.append({"text":"回收包已拆封，材料计入上面的入库清单。可以安排下一趟。"})
 	if rows.is_empty():
 		_show_base()
 		return
+	rows.append({"label":"安排下一次回收","command":"base","payload":"expeditions"})
 	rows.append({"label":"查看现在能安装的升级","command":"base","payload":"upgrades"})
 	rows.append({"label":"补给与整备","command":"base","payload":"service"})
 	rows.append({"label":"继续自由建设","command":"build"})
 	hud.show_panel("receipt","物资已带回家","货物已从车辆转入基地库存。\n"+_stock_text(),rows)
 
 func _on_action(command:String,payload:Variant)->void:
+	if command=="opening":
+		if payload is Dictionary:_opening_action(payload)
+		return
+	if command=="inventory_storage":
+		opening_flow.storage=str(payload)
+		_show_inventory()
+		return
 	match command:
+		"caravan_select":
+			if payload is Dictionary:_show_caravan(int(payload.get("id",0)),int(payload.get("floor",0)),int(payload.get("slot",-1)))
+		"caravan_cmd":
+			if payload is Dictionary:_caravan_command(payload)
+		"caravan_enter":
+			if payload is Dictionary:_caravan_travel(int(payload.get("id",0)),int(payload.get("floor",0)))
+		"plan_select","plan_cancel":
+			if not _at_base():return
+			sim.state.at_base=true
+			var result:Dictionary=sim.select_salvage_plan(str(payload)) if command=="plan_select" else sim.cancel_salvage_plan()
+			_result(result)
+			if result.ok:
+				navigation_target=""
+				salvage_target=str(payload)+"_parts" if command=="plan_select" else ""
+			_show_base("expeditions")
+		"plan_track":
+			navigation_target=""
+			var plan:Dictionary=sim.state.get("salvage_plan",{})
+			salvage_target=str(plan.site)+"_parts" if plan.get("phase","")=="assigned" else ""
+			_close_panel()
+			_update_waypoint()
+		"plan_work":_start_salvage_plan(str(payload))
 		"facility_build":
 			var kind=str(payload)
 			if kind not in FACILITY_KINDS:return
 			if sim.has_facility(kind):hud.toast("这类设施已经建好，可从基地设施列表定位。");return
-			if not sim.can_afford_facility(kind):hud.toast("建造材料不足："+("S4 · P4" if kind=="fuel_rack" else "S4 · M1 · P4"));return
+			if not sim.can_afford_facility(kind):hud.toast("建造材料不足："+("废金属 4 · 建材 4" if kind=="fuel_rack" else "废金属 4 · 机械件 1 · 建材 4"));return
 			_begin_build(kind)
 			if build_mode and build_kind==kind:pending_facility=true
 		"facility_locate":
@@ -1320,7 +1771,7 @@ func _on_action(command:String,payload:Variant)->void:
 			_result(result)
 			_show_inventory()
 		"navigate":
-			if str(payload) in ["base","A","B","C","recovery","cache"] and world.locations.has(str(payload)):
+			if (str(payload) in ["base","A","B","C","recovery","cache"] or str(payload).begins_with("opening_")) and world.locations.has(str(payload)):
 				navigation_target=str(payload)
 				salvage_target=""
 				_close_panel()
@@ -1334,6 +1785,7 @@ func _on_action(command:String,payload:Variant)->void:
 				_update_waypoint()
 		"prepare_site":_start_preparing(str(payload))
 		"mouse_release":_emergency_mouse_release()
+		"hud_disclosure":_sync_pointer_policy(false)
 		"toggle_look_mode":
 			if remote_preview:
 				hud.toast("限时远程预览保持自由光标，不捕获鼠标。")
@@ -1366,6 +1818,7 @@ func _on_action(command:String,payload:Variant)->void:
 		"quit_without_save":get_tree().quit()
 		"base":_show_base(str(payload) if payload!=null else "service")
 		"unload","refuel","vehicle_repair":
+			if not sim.vehicle_owned():hud.toast("先取得主车；背包材料请使用「存放背包材料」。");return
 			if truck.position.length()>70:
 				hud.toast("先把车辆开回基地，不能远程卸货或整备。")
 				return
@@ -1424,7 +1877,7 @@ func _on_action(command:String,payload:Variant)->void:
 					break
 		"load_item":_start_loading(payload)
 		"retreat_confirm":
-			hud.show_panel("confirm","应急撤回","人和车返回基地；货物留在当前区域的回收标记，不会传送入库。",[{"label":"确认撤回","command":"retreat"},{"label":"取消","command":"pause"}])
+			hud.show_panel("confirm","应急撤回","人和车返回基地；车载货物留在当前区域的回收标记。" if sim.vehicle_owned() else "步行撤回住所，随身物资和已安装部件保留，故障车仍留在工地。",[{"label":"确认撤回","command":"retreat"},{"label":"取消","command":"pause"}])
 		"retreat":_emergency_return();_close_panel()
 
 func _facility_conflict(kind:String,cell:Vector2i)->String:
@@ -1499,6 +1952,7 @@ func _result(result:Dictionary)->void:
 
 func _start_loading(payload:Dictionary)->void:
 	if not busy.is_empty():return
+	if not sim.vehicle_owned():hud.toast("这些大宗物资要等修好主车后装运。");return
 	var site=str(payload.get("site",""))
 	var resource=str(payload.get("resource",""))
 	if not sim.state.sites.has(site) or resource not in ["unique","S","M","E","P","F"]:return
@@ -1530,8 +1984,22 @@ func _start_loading(payload:Dictionary)->void:
 
 func _update_work(delta:float)->void:
 	if busy.is_empty():return
+	if busy.kind=="opening":
+		if not opening_flow.near(str(busy.key)) or driving:
+			busy.clear()
+			hud.set_progress(-1,"")
+			hud.toast("已离开现场，作业取消；物品未消耗。")
+			return
+		busy.remaining-=delta
+		hud.set_progress(1.0-float(busy.remaining)/float(busy.total),"正在处理 · %d秒"%ceili(float(busy.remaining)))
+		if busy.remaining<=0.0:
+			var work:Dictionary=busy.duplicate(true)
+			busy.clear()
+			hud.set_progress(-1,"")
+			opening_flow.finish(work)
+		return
 	var station_lost=busy.has("node") and not _node_accessible(busy.node,5.0)
-	var truck_lost=busy.kind=="load" and truck.position.distance_to(interact_points[busy.site])>18
+	var truck_lost=busy.kind in ["load","salvage_plan"] and truck.position.distance_to(interact_points[busy.site])>18
 	if busy.kind=="facility":
 		station_lost=not _facility_accessible(busy.facility_id,4.0)
 		truck_lost=not _facility_vehicle_near(busy.facility_id)
@@ -1545,6 +2013,7 @@ func _update_work(delta:float)->void:
 	busy.remaining-=delta
 	var title="回收近郊物资"
 	if busy.kind=="load":title="正在装载 "+("设备" if busy.resource=="unique" else NAMES[busy.resource])
+	elif busy.kind=="salvage_plan":title="正在整理 "+str(sim.salvage_offer(str(busy.site)).title)+"包"
 	elif busy.kind=="facility":
 		title="装填随车备用燃料" if busy.facility_id=="fuel_rack" else "养护车辆 · "+str(SYSTEM_NAMES.get(busy.system,""))
 		facility_nodes[busy.facility_id].set_work(1.0-clampf(float(busy.remaining)/float(busy.total),0,1))
@@ -1570,6 +2039,14 @@ func _update_work(delta:float)->void:
 		if work.kind=="recovery":
 			sim.state.recovery_pending=true
 			hud.toast("应急物资已收好。走回养护站后自动入库。")
+		elif work.kind=="salvage_plan":
+			sim.state.at_base=_at_base()
+			var result:Dictionary=sim.load_salvage_plan(str(work.site))
+			_result(result)
+			if result.ok:
+				navigation_target=""
+				salvage_target=""
+				_show_inventory()
 		elif work.kind=="facility":
 			sim.state.at_base=_at_base()
 			_result(sim.pack_fuel(20.0) if work.facility_id=="fuel_rack" else sim.service_vehicle(work.system))
@@ -1769,23 +2246,35 @@ func _sync_buildings()->void:
 		interact_points["facility:"+kind]=facility.to_global(facility.interaction_offset())
 
 func _save(show_message:bool)->bool:
+	if load_scene_blocked:
+		if show_message:hud.toast("车组位置尚未恢复，本次不会覆盖存档。")
+		return false
 	if verification or performance_mode:return true
 	if remote_preview and save_path.is_empty():
 		if show_message:hud.toast("此次预览不写入正式存档。")
 		return true
 	sim.state["session"]={"player":[player.position.x,player.position.y,player.position.z],"truck":[truck.position.x,truck.position.y,truck.position.z],"truck_yaw":truck.rotation.y,"yaw":yaw,"pitch":pitch,"driving":driving,"deployed":deployed}
 	sim.state["session"]["settings"]={"sensitivity":mouse_sensitivity,"vsync":DisplayServer.window_get_vsync_mode()!=DisplayServer.VSYNC_DISABLED,"antialiasing":get_viewport().msaa_3d==Viewport.MSAA_2X}
+	var occupant:Dictionary=caravan_visual.inside_car(player.position) if not driving else {}
+	if not occupant.is_empty():sim.state.session["caravan_occupant"]={"id":int(occupant.car_id),"floor":int(occupant.floor)}
+	sim.state.session["caravan_poses"]=caravan_visual.snapshot_poses()
 	var ok=sim.save_game(save_path)
 	if show_message:hud.toast("进度已保存。" if ok else "存档写入失败，原存档未被覆盖。")
 	return ok
 
 func _load()->void:
 	if save_path.is_empty():return
+	var previous={"state":sim.state.duplicate(true),"started":started,"player":player.global_transform,"truck":truck.global_transform,"yaw":yaw,"pitch":pitch,"driving":driving,"deployed":deployed,"deployment":deployment,"poses":caravan_visual.snapshot_poses(),"sensitivity":mouse_sensitivity,"vsync":DisplayServer.window_get_vsync_mode(),"aa":get_viewport().msaa_3d}
 	if not sim.load_game(save_path):
 		hud.toast("无法读取存档；如有有效备份会自动恢复。")
 		return
 	if is_instance_valid(title_scene):title_scene.exit()
 	_reset_transient_vehicle_controls()
+	var generation=load_generation
+	started=false
+	load_scene_blocked=true
+	_open_cursor()
+	hud.show_panel("loading","恢复旅程","正在恢复车组位置与布置……",[])
 	build_mode=false
 	weather_notice=""
 	navigation_target=""
@@ -1808,8 +2297,9 @@ func _load()->void:
 	truck.rotation.y=float(session.get("truck_yaw",0))
 	yaw=float(session.get("yaw",-0.08))
 	pitch=clampf(float(session.get("pitch",-0.06)),-1.35,1.3)
-	driving=bool(session.get("driving",false))
-	deployed=bool(session.get("deployed",false))
+	driving=sim.vehicle_owned() and bool(session.get("driving",false))
+	deployed=sim.vehicle_owned() and bool(session.get("deployed",false))
+	if not sim.vehicle_owned():truck.global_transform=opening_sites.truck_transform()
 	deployment=1.0 if deployed else 0.0
 	player.collision_layer=0 if driving else 1
 	player.collision_mask=0 if driving else 1
@@ -1823,11 +2313,51 @@ func _load()->void:
 	_sync_buildings()
 	_restore_cache()
 	_restore_winch()
+	_sync_caravan(true)
+	_sync_opening()
+	var occupant:Dictionary=session.get("caravan_occupant",{})
+	if not session.get("caravan_poses",[]).is_empty():
+		await get_tree().physics_frame
+		if generation!=load_generation:return
+	if session.has("caravan_poses") and not caravan_visual.restore_poses(session.caravan_poses):
+		await _rollback_caravan_load(previous,generation)
+		return
+	if not occupant.is_empty() and not driving:
+		player.position=caravan_visual.entry_position(int(occupant.id),int(occupant.floor))
+		player.reset_physics_interpolation()
+	load_scene_blocked=false
 	started=true
 	_close_panel()
 	hud.toast("旅程已恢复。")
 	expedition_sites.refresh(sim.state)
 	_resolve_loaded_equipment.call_deferred(load_generation)
+
+func _rollback_caravan_load(previous:Dictionary,generation:int)->void:
+	sim.state=previous.state
+	truck.global_transform=previous.truck
+	player.global_transform=previous.player
+	yaw=previous.yaw;pitch=previous.pitch
+	driving=previous.driving;deployed=previous.deployed;deployment=previous.deployment
+	player.collision_layer=0 if driving else 1
+	player.collision_mask=player.collision_layer
+	player.reset_physics_interpolation();truck.reset_physics_interpolation()
+	mouse_sensitivity=previous.sensitivity
+	DisplayServer.window_set_vsync_mode(previous.vsync)
+	get_viewport().msaa_3d=previous.aa
+	_sync_buildings();_restore_cache();_restore_winch();_sync_caravan(true);_sync_opening()
+	await get_tree().physics_frame
+	if generation!=load_generation:return
+	var restored:bool=caravan_visual.restore_poses(previous.poses)
+	load_scene_blocked=not restored
+	started=bool(previous.started) and restored
+	expedition_sites.refresh(sim.state)
+	if restored:
+		if started:_show_pause()
+		else:_show_title()
+		hud.toast("存档中的车组位置与场景冲突，已保留当前旅程；存档和物资未改动。")
+	else:
+		hud.show_panel("load_error","车组位置无法恢复","已暂停并禁止保存，原存档未覆盖。可重试读取，或退出后检查存档。",[{"label":"重新读取","command":"load"},{"label":"退出，不保存","command":"quit_without_save"}])
+		hud.modal_close.hide()
 
 func _reset_transient_vehicle_controls()->void:
 	load_generation+=1
@@ -1864,7 +2394,7 @@ func _resolve_loaded_equipment(generation:int)->void:
 		var initial_query=_actor_query(actor,actor.global_position)
 		initial_query.margin=0.0 # Nearby contact alone must not relocate a valid old save.
 		for hit in space.intersect_shape(initial_query,64):
-			if hit.collider is Node and expedition_sites.is_ancestor_of(hit.collider):overlapping=true;break
+			if hit.collider is Node and (expedition_sites.is_ancestor_of(hit.collider) or opening_sites.is_ancestor_of(hit.collider)):overlapping=true;break
 		if not overlapping:continue
 		var origin=actor.global_position
 		var found=false
@@ -1909,6 +2439,7 @@ func _emergency_return()->void:
 			var point:Vector3=world.locations[closest]+Vector3(6,0,10)
 			point.y=world.ground_height(point.x,point.z)
 			sim.state["recovery_cache"]={"cargo":sim.state.cargo.duplicate(true),"unique":sim.state.cargo_unique.duplicate(),"position":[point.x,point.y,point.z]}
+		sim.cache_salvage_plan()
 		for key in sim.state.cargo:sim.state.cargo[key]=0
 		sim.state.cargo_unique.clear()
 	sim.state.stats.health=maxf(35,sim.state.stats.health)
@@ -1917,7 +2448,7 @@ func _emergency_return()->void:
 	player.collision_layer=1
 	player.collision_mask=1
 	player.position=Vector3(-3,0.5,18)
-	truck.position=Vector3(5,0.5,7)
+	if sim.vehicle_owned():truck.position=Vector3(5,0.5,7)
 	_reset_vehicle_grounding()
 	player.reset_physics_interpolation()
 	truck.reset_physics_interpolation()
@@ -1927,8 +2458,13 @@ func _emergency_return()->void:
 	busy.clear()
 	_restore_winch()
 	hud.set_progress(-1,"")
+	navigation_target=""
+	salvage_target=""
 	_restore_cache()
 	hud.toast("已撤回基地。地图上的遗留物资可以再次取回。")
+	for car:Dictionary in sim.state.caravan.cars:car.deployed=false
+	_sync_caravan(true)
+	_sync_opening()
 
 func _restore_cache()->void:
 	if is_instance_valid(cache_label):
@@ -1955,6 +2491,9 @@ func _recover_cache()->void:
 	if truck.position.distance_to(interact_points.cache)>18:hud.toast("请将车开到回收点附近。");return
 	var cache:Dictionary=sim.state.recovery_cache
 	var moved=false
+	# Recover the assigned sealed package first, before loose materials consume its room.
+	if sim.state.get("salvage_plan",{}).get("phase","")=="cached":
+		moved=bool(sim.recover_salvage_plan().ok)
 	for id in cache.unique.duplicate():
 		if sim.cargo_weight()+sim._unique_weight(id)<=sim.cargo_capacity():
 			sim.state.cargo_unique.append(id)
@@ -1969,10 +2508,12 @@ func _recover_cache()->void:
 			sim.state.cargo[key]+=amount
 			cache.cargo[key]-=amount
 			moved=true
-	var remaining=not cache.unique.is_empty()
+	var remaining=not cache.unique.is_empty() or sim.state.get("salvage_plan",{}).get("phase","")=="cached"
 	for key in cache.cargo:
 		if float(cache.cargo[key])>0:remaining=true
 	if not remaining:sim.state.erase("recovery_cache")
+	navigation_target=""
+	salvage_target=""
 	_restore_cache()
 	hud.toast(("已回收能装下的物资，剩余保留。" if remaining else "遗留物资已全部装回车辆。") if moved else "货舱没有足够空间，先回家卸货。")
 

@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Actual-main callbacks with positioned fixtures, not a driving or native visual test.
 ## Automatic scene processing is disabled after ready; only an isolated user:// test save is written.
 const WEATHER=preload("res://scripts/weather_model.gd")
@@ -68,7 +70,7 @@ func ground_point(x:float,z:float)->Vector3:
 	return Vector3(x,game.world.ground_height(x,z)+0.35,z)
 
 func fixture(point:Vector3,elapsed:float=500.0,fuel:float=0.0)->void:
-	game._new_game()
+	LegacyFixture.start_game(game)
 	game.player.position=point
 	game.truck.position=point+Vector3(20,0,0)
 	game.player.velocity=Vector3.ZERO

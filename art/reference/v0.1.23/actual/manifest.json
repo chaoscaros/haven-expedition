@@ -1,0 +1,36 @@
+{
+  "type": "unaltered_native_pixels",
+  "images": [
+    {
+      "file": "art/reference/v0.1.23/actual/route-yard.png",
+      "source": "evidence/private-render-a23-route-final/route-yard.png",
+      "sha256": "0d18b410f502034a5646a0eec91eb7919c4c33c5960199f6e51fb171595c1b97",
+      "description": "最终环境原生院落"
+    },
+    {
+      "file": "art/reference/v0.1.23/actual/route-recovery.png",
+      "source": "evidence/private-render-a23-route-final/route-recovery-approach.png",
+      "sha256": "513698f13374f881908753643278a9bdc73b5d877e9faa214b39e43fbc357ec0",
+      "description": "最终环境原生支路"
+    },
+    {
+      "file": "art/reference/v0.1.23/actual/driver.png",
+      "source": "evidence/private-render-a23-motion-drive-forest-final/frames/frame-00100.png",
+      "sha256": "3846c7f4fbdade32a280e229c5109e3c8af7f3014a8085d810b253c5fd3ea107",
+      "description": "最终驾驶连续原帧100，外置审核镜头"
+    },
+    {
+      "file": "art/reference/v0.1.23/actual/character.png",
+      "source": "evidence/private-render-a23-motion-drive-forest-final/frames/frame-00410.png",
+      "sha256": "631f5c561733078b26702f4abf996ad777eeaeeb5379ca3b16747b0fe08cb61e",
+      "description": "最终下车连续原帧410，外置审核镜头"
+    },
+    {
+      "file": "art/reference/v0.1.23/actual/title.png",
+      "source": "evidence/private-render-a23-exported-title-final/exported-title.png",
+      "sha256": "3dcfa4ab679f4d9abd167f218a43dbb18a6788ccfbc6e3eeebcb57eb0fc6d9bc",
+      "description": "0.1.23导出EXE默认主菜单"
+    }
+  ],
+  "capture_version_note": "前四张采集时项目版本字段尚为0.1.22，资产/环境为本版最终资源；主菜单已为0.1.23导出EXE。未调色、补帧或概念图替代。"
+}

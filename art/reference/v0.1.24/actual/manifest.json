@@ -1,0 +1,36 @@
+{
+  "type": "未修改的原生像素",
+  "images": [
+    {
+      "file": "art/reference/v0.1.24/actual/yard.png",
+      "source": "evidence/private-render-a24-baseline-final-r2/baseline-yard.png",
+      "sha256": "21f6326b68861fd5cd1584581c9747393fc4fb82dbbcc41e4f3c841d94c0a47c",
+      "description": "实际养护站、林缘与停车地表"
+    },
+    {
+      "file": "art/reference/v0.1.24/actual/driver-side.png",
+      "source": "evidence/private-render-a24-baseline-final-r2/baseline-driver-side.png",
+      "sha256": "51db649cccd4ccca67d109dddcdd4503ac3cb683387ad2efb902ca516f217e1f",
+      "description": "实际车身、座椅和驾驶员"
+    },
+    {
+      "file": "art/reference/v0.1.24/actual/driver-front.png",
+      "source": "evidence/private-render-a24-baseline-final-r2/baseline-driver-front.png",
+      "sha256": "13d6e7a5fd7057eeb65ed685eabdd9b695cd66fedf93435b7cecfe8a73e2648a",
+      "description": "实际驾驶舱正面"
+    },
+    {
+      "file": "art/reference/v0.1.24/actual/hud-1080.png",
+      "source": "evidence/private-render-a24-hud-1080-final-r2/hud-1920x1080-bright-normal.png",
+      "sha256": "19157b39679b68a47acc9d7e24bbadf14ac9a6490f3d3427b506954205d45a3f",
+      "description": "实际1080p HUD"
+    },
+    {
+      "file": "art/reference/v0.1.24/actual/title.png",
+      "source": "evidence/private-render-a24-exported-title-final/exported-title.png",
+      "sha256": "6e931cc5b62be4ed91cd26528d2537ec03ade52ed1f490ecd221b4a269dd4d92",
+      "description": "导出EXE默认主菜单"
+    }
+  ],
+  "capture_version_note": "主菜单为0.1.24导出EXE；其他检查在升版本号前，版本字段仍.23，实际资产与最终.24一致。概念图不能作为完成证据。"
+}

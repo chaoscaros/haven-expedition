@@ -1,8 +1,8 @@
 extends Control
-## Field instrument: solid pictogram, immediate number and cosmetic segmented track.
+## Compact top-corner instrument. Immediate values, smoothly following cosmetic arcs.
 const FieldUI=preload("res://scripts/field_ui.gd")
 
-const CELL_SIZE := Vector2(92.0, 88.0)
+const CELL_SIZE := Vector2(54.0, 98.0)
 const INK := FieldUI.IVORY
 const MUTED := FieldUI.MUTED
 const LOW := FieldUI.BRASS
@@ -29,6 +29,7 @@ func _init() -> void:
 func configure(stat_key: String, stat_title: String, font: Font) -> void:
 	key = stat_key if WARNINGS.has(stat_key) else "health"
 	title = stat_title
+	custom_minimum_size=Vector2(86,98) if key=="health" else CELL_SIZE
 	_font = font if font != null else ThemeDB.fallback_font
 	_number_font=_font
 	if _font is SystemFont:
@@ -63,28 +64,40 @@ func get_readout() -> Dictionary:
 		"key":key, "title":title, "value":value, "display_value":display_value,
 		"number_text":str(roundi(value)), "status_text":warning,
 		"label_text":title if warning.is_empty() else title + "·" + warning,
-		"number_font_size":26,"label_font_size":16,"indicator":"segmented"
+		"number_font_size":28 if key=="health" else 18,"label_font_size":16,"indicator":"arc",
+		"visible_label":warning if not warning.is_empty() else title
 	}
 
 func _draw() -> void:
 	if _font == null:
 		_font = ThemeDB.fallback_font
 	if _number_font==null:_number_font=_font
-	var accent := CRITICAL if value < 10.0 else (LOW if value < 25.0 else INK)
-	draw_set_transform(Vector2(19,25))
-	_draw_solid_icon(accent)
-	draw_set_transform(Vector2.ZERO)
+	var primary:=key=="health"
+	var accent := CRITICAL if value < 10.0 else (Color("#e5bc7b") if value < 25.0 else (Color("#9fbda9") if primary else INK))
+	var center:=Vector2(size.x*.5,41 if primary else 31)
+	var radius:=34.0 if primary else 21.0
+	draw_circle(center,radius+3,Color(0.025,0.04,0.045,0.52),true,-1,true)
+	draw_arc(center,radius,PI*.65,PI*2.35,64,Color(0.72,0.78,0.79,0.20),3 if primary else 2,true)
+	if display_value>0.01:
+		draw_arc(center,radius,PI*.65,PI*.65+PI*1.7*display_value/100.0,64,accent,4 if primary else 2,true)
 	var readout := get_readout()
-	var number_width:=_number_font.get_string_size(readout.number_text,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x
-	var origin:=Vector2(86-number_width,35)
-	draw_string(_number_font,origin+Vector2.ONE,readout.number_text,HORIZONTAL_ALIGNMENT_LEFT,-1,26,SHADOW)
-	draw_string(_number_font,origin,readout.number_text,HORIZONTAL_ALIGNMENT_LEFT,-1,26,CRITICAL if value<10 else INK)
-	for i in range(10):
-		var rect:=Rect2(Vector2(7+i*8,49),Vector2(6,4))
-		draw_rect(rect,Color(0.68,0.70,0.61,0.21))
-		var fill:=clampf(display_value/10.0-i,0.0,1.0)
-		if fill>0.0:draw_rect(Rect2(rect.position,Vector2(rect.size.x*fill,4)),accent)
-	_draw_text_centered(readout.label_text, 16, 62.0, 22.0, accent if value < 25.0 else MUTED)
+	if primary:
+		draw_set_transform(center+Vector2(0,-14),0,Vector2(.38,.38))
+		_draw_solid_icon(accent)
+		draw_set_transform(Vector2.ZERO)
+		_draw_number(readout.number_text,28,center+Vector2(0,16),INK)
+	else:
+		draw_set_transform(center,0,Vector2(.57,.57))
+		_draw_solid_icon(accent)
+		draw_set_transform(Vector2.ZERO)
+		_draw_number(readout.number_text,18,Vector2(size.x*.5,73),accent)
+	_draw_text_centered(readout.visible_label,16,78,20,accent if value<25 else MUTED)
+
+func _draw_number(text:String,font_size:int,center_baseline:Vector2,color:Color)->void:
+	var width:=_number_font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+	var origin:=center_baseline-Vector2(width*.5,0)
+	draw_string_outline(_number_font,origin,text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,3,SHADOW)
+	draw_string(_number_font,origin,text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,color)
 
 func _draw_solid_icon(color:Color)->void:
 	match key:

@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "created_on": "2026-12-01",
+  "timezone": "America/New_York",
+  "path_base": "art/reference/v0.1.22",
+  "assets": [
+    {
+      "path": "target-concept.png",
+      "kind": "ai_generated_target_concept_not_gameplay",
+      "target_version": "0.1.22",
+      "generator": "built-in image_gen",
+      "prompt": "prompt.txt",
+      "sha256": "422a0174061ff2602caffdb1410f2d4d801f11030cb063c29200384c5b30f1a2",
+      "bytes": 2590909,
+      "user_approved": false
+    },
+    {
+      "path": "baseline/player-standing-v0.1.21.png",
+      "kind": "historical_native_render",
+      "source_version": "0.1.21",
+      "source_path": "evidence/private-render-player-v0121-closed-torso/player-standing-inspection.png",
+      "sha256": "c6cbe74477d0376d7da3be2e06a026fc3bbce82ef2c1158c13cf1b5c6853db9b",
+      "bytes": 1192912,
+      "byte_identical_to_source": true,
+      "current_v0122_evidence": false
+    },
+    {
+      "path": "baseline/driver-front-v0.1.21.png",
+      "kind": "historical_native_render",
+      "source_version": "0.1.21",
+      "source_path": "evidence/private-render-player-v0121-closed-torso/player-driver-windshield.png",
+      "sha256": "f9b9373e3710a2c14e885ae4de4ce990d7a10a10f3d9ba0d37fab38e100bc099",
+      "bytes": 575638,
+      "byte_identical_to_source": true,
+      "current_v0122_evidence": false
+    },
+    {
+      "path": "baseline/driver-side-v0.1.21.png",
+      "kind": "historical_native_render",
+      "source_version": "0.1.21",
+      "source_path": "evidence/private-render-player-v0121-closed-torso/player-driver-side.png",
+      "sha256": "780aeb9d8ce0739e004017c67f5186b8cb0aec60ebc08381fe9e7ddf28b72450",
+      "bytes": 823869,
+      "byte_identical_to_source": true,
+      "current_v0122_evidence": false
+    },
+    {
+      "path": "baseline/first-person-v0.1.21.png",
+      "kind": "historical_native_render",
+      "source_version": "0.1.21",
+      "source_path": "evidence/private-render-player-v0121-closed-torso/player-first-person-body.png",
+      "sha256": "0b51efcb11fb3fff2bd7ea5bf2c95676d6fad0e62e4e304467e08b91be8192be",
+      "bytes": 1521079,
+      "byte_identical_to_source": true,
+      "current_v0122_evidence": false
+    },
+    {
+      "path": "baseline/cabin-historical-v0.1.19.png",
+      "kind": "historical_native_render",
+      "source_version": "0.1.19",
+      "source_path": "evidence/private-render-cabin-v0119-r2/cabin-stove-window.png",
+      "sha256": "e69bf8b15ada03601a4575cea7c2f7566c1ac84943579c38825fab70689fb15b",
+      "bytes": 1274482,
+      "byte_identical_to_source": true,
+      "current_v0122_evidence": false
+    },
+    {
+      "path": "baseline/yard-historical-v0.1.20.png",
+      "kind": "historical_native_render",
+      "source_version": "0.1.20",
+      "source_path": "evidence/private-render-route-v0120-r2/route-yard.png",
+      "sha256": "188ee7802a3687df36b187f6fda489c6ef39c8ff61e3b00a96976c5c2596a999",
+      "bytes": 1385539,
+      "byte_identical_to_source": true,
+      "current_v0122_evidence": false
+    }
+  ],
+  "total_bytes": 9364428
+}

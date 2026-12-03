@@ -346,7 +346,9 @@ func refresh(state: Dictionary) -> void:
 		var prepared: bool=bool(site.get("prepared",false)) or taken
 		_prepared[id]=prepared if spec.unique else true
 		_taken[id]=taken if spec.unique else false
-		var signature := str(taken,"|",prepared,"|",remaining)
+		var plan:Dictionary=state.get("salvage_plan",{})
+		var planned:bool=plan.get("phase","")=="assigned" and id==str(plan.get("site",""))+"_parts"
+		var signature := str(taken,"|",prepared,"|",remaining,"|",planned)
 		if _signatures.get(id,"")==signature:continue
 		_signatures[id]=signature
 		var visual: Dictionary=_visuals[id]
@@ -363,6 +365,7 @@ func refresh(state: Dictionary) -> void:
 				_set_body_present(visual.movable_bodies[resource],quantity>0)
 				left+=quantity
 			visual.status.text=spec.title+(" · 已搬空" if left==0 else " · 有物资")
+			if planned:visual.status.text=spec.title+" · 回收计划作业点"
 		visual.status.modulate=Color("a5aaa5") if (taken if spec.unique else visual.status.text.ends_with("已搬空")) else Color("e8d7ae")
 
 func set_active(node_id: String) -> void:

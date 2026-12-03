@@ -1,0 +1,118 @@
+{
+  "phase": "0.1.22 reproducible source; integration status tracked in docs/ai/STATE.json",
+  "license": "CC0",
+  "official_metadata": "https://files.makehumancommunity.org/sites/default/files/assets.json",
+  "metadata_sha256": "f3c801c13a4c75809d941212cb0ddf0319a5a9025022129be601f46bcf30dfc9",
+  "asset_record": {
+    "username": "wolgade",
+    "files": {
+      "mhmat": "http://files.makehumancommunity.org/sites/default/files/skins/14/557794004/young_caucasian_male_genitals.mhmat",
+      "diffuse": "http://files.makehumancommunity.org/sites/default/files/skins/14/1853384460/young_lightskinned_male_genitals_diffuse.png",
+      "thumb": "http://files.makehumancommunity.org/sites/default/files/skins/14/606631940/young_caucasian_male_genitals.thumb"
+    },
+    "changed": "2017-03-11",
+    "uid": 14,
+    "license": "CC0",
+    "title": "Young Caucasian Male with Genitals",
+    "created": "2015-09-15",
+    "nid": 89,
+    "type": "skin",
+    "compatibility": "1.1.x",
+    "description": "This is the former official skin texture with genital graphics. Edit 2017-03-11: Title changed by request. The skin itself is not altered."
+  },
+  "files": [
+    {
+      "kind": "mhmat",
+      "url": "https://files.makehumancommunity.org/sites/default/files/skins/14/557794004/young_caucasian_male_genitals.mhmat",
+      "bytes": 1025,
+      "sha256": "8cc8768d812055a6c024376acfed423f122525b18589b5231679ad090b1ecc5d",
+      "project_source_path": "tools/player_sources/skin/young_caucasian_male_genitals.mhmat"
+    },
+    {
+      "kind": "diffuse",
+      "url": "https://files.makehumancommunity.org/sites/default/files/skins/14/1853384460/young_lightskinned_male_genitals_diffuse.png",
+      "bytes": 3693828,
+      "sha256": "862a26e335e958b70534cb5f0d7c47ef30ab148a56c42b3e9da969cf76f12963",
+      "project_source_path": "tools/player_sources/skin/young_lightskinned_male_genitals_diffuse.png"
+    }
+  ],
+  "use": "Head UV regions only. Original former official skin, explicitly CC0 in official individual asset metadata. Fully clothed body. Aksel diffuse rejected due painted bruising.",
+  "original_materials": [
+    "Analytical canvas weave",
+    "Analytical knit stitches",
+    "Subtle leather grain",
+    "Procedural iris"
+  ],
+  "staging_geometry_additions": [
+    "Eyebrows: 224 short tapered hair ribbons of varied length and spacing following the real face surface",
+    "KnitBand: folded 26 mm brim following the anatomical cap surface"
+  ],
+  "directional_cloth_folds": {
+    "JacketFull": {
+      "changed_vertices": 791,
+      "max_displacement_m": 0.003256510011407227,
+      "triangles": 13724
+    },
+    "FPArms": {
+      "changed_vertices": 403,
+      "max_displacement_m": 0.0032565100114072035,
+      "triangles": 2744
+    },
+    "PantsLower": {
+      "changed_vertices": 539,
+      "max_displacement_m": 0.0029707752609141537,
+      "triangles": 7348
+    }
+  },
+  "garment_shape": {
+    "method": "bind-pose garment ease before trims and FP copy; sparse directional folds on existing skin",
+    "changed_vertices": 2019,
+    "max_displacement_m": 0.009633640472343101,
+    "rms_displacement_m": 0.003498087238249756,
+    "limit_m": 0.012,
+    "region_vertices": {
+      "sleeve_ease": 871,
+      "elbow_drape": 674,
+      "cuff_gather": 396,
+      "waist_drape": 784
+    },
+    "topology_and_weights_unchanged": true,
+    "source": "project-authored analytic garment shape; existing CC0 MakeHuman clothing envelope"
+  },
+  "garment_construction": {
+    "JacketFull": {
+      "added_triangles": 3028,
+      "detail_groups": 88,
+      "method": "surface-following construction, closest triangle barycentric interpolation of original normalized skin weights"
+    },
+    "FPArms": {
+      "added_triangles": 512,
+      "detail_groups": 4,
+      "method": "surface-following construction, closest triangle barycentric interpolation of original normalized skin weights"
+    },
+    "PantsLower": {
+      "added_triangles": 632,
+      "detail_groups": 6,
+      "method": "surface-following construction, closest triangle barycentric interpolation of original normalized skin weights"
+    },
+    "Boots": {
+      "added_triangles": 736,
+      "detail_groups": 14,
+      "method": "surface-following construction, closest triangle barycentric interpolation of original normalized skin weights"
+    }
+  },
+  "runtime_skin_image": "head_atlas.png",
+  "skin_processing": "Repacked existing head/neck UV islands; UV triangle pixel transfer from licensed source to 2048x2048 runtime atlas. No light, shadow, AO, or normal shading baked. Full source texture retained only as making input.",
+  "head_atlas_report": {
+    "method": "UV barycentric bilinear source-pixel transfer",
+    "triangles_mapped": 8797,
+    "mapped_pixels": 2129850,
+    "image_size": [
+      2048,
+      2048
+    ],
+    "edge_padding_pixels": 8,
+    "source_colorspace": "sRGB"
+  },
+  "limits": "Offline staging only; no in-game weather/lighting/performance acceptance. No directional fake shading or skin normal from questionable source."
+}

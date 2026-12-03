@@ -1,0 +1,91 @@
+{
+  "version": "0.1.28",
+  "date": "2026-12-02",
+  "images": [
+    {
+      "file": "art/reference/v0.1.28/actual/opening-home.png",
+      "sha256": "ffabe60873af4dea46b606367db3ceaf9613b4dea72d01e59425fc3ff387181c",
+      "source": "evidence/private-render-g28-opening-r2/opening-home.png",
+      "type": "native-production-scene",
+      "fixture": "staged position / component transactions; carriage G1 funded via valid model operations",
+      "not_claimed": [
+        "human playthrough",
+        "art acceptance",
+        "performance certification"
+      ]
+    },
+    {
+      "file": "art/reference/v0.1.28/actual/opening-map.png",
+      "sha256": "b2258f7faf4a5fa4cc097a17b2066976ce4fa50a256c9fa28930f5a27a7e9576",
+      "source": "evidence/private-render-g28-opening-r2/opening-map.png",
+      "type": "native-production-scene",
+      "fixture": "staged position / component transactions; carriage G1 funded via valid model operations",
+      "not_claimed": [
+        "human playthrough",
+        "art acceptance",
+        "performance certification"
+      ]
+    },
+    {
+      "file": "art/reference/v0.1.28/actual/opening-repair.png",
+      "sha256": "f8a2ae9ef4dce78389d611e59df512f98551c23e8c6f55fcabc12630dfcbc9d4",
+      "source": "evidence/private-render-g28-opening-r2/opening-repair.png",
+      "type": "native-production-scene",
+      "fixture": "staged position / component transactions; carriage G1 funded via valid model operations",
+      "not_claimed": [
+        "human playthrough",
+        "art acceptance",
+        "performance certification"
+      ]
+    },
+    {
+      "file": "art/reference/v0.1.28/actual/opening-backpack.png",
+      "sha256": "ecc02b2dde18bdeba738bc2686cf57b8560d0e0965c36641634a95d006d49929",
+      "source": "evidence/private-render-g28-opening-r2/opening-backpack.png",
+      "type": "native-production-scene",
+      "fixture": "staged position / component transactions; carriage G1 funded via valid model operations",
+      "not_claimed": [
+        "human playthrough",
+        "art acceptance",
+        "performance certification"
+      ]
+    },
+    {
+      "file": "art/reference/v0.1.28/actual/opening-repaired-truck.png",
+      "sha256": "85e46f32447588489304b5233cf29efcdc06445813cbb57ae2ebaa6302cd1c4a",
+      "source": "evidence/private-render-g28-opening-r2/opening-repaired-truck.png",
+      "type": "native-production-scene",
+      "fixture": "staged position / component transactions; carriage G1 funded via valid model operations",
+      "not_claimed": [
+        "human playthrough",
+        "art acceptance",
+        "performance certification"
+      ]
+    },
+    {
+      "file": "art/reference/v0.1.28/actual/trailer-release.png",
+      "sha256": "d8b007e6d892cf8f980a7b1051a41050d38b17dbfe578444ce09493057b0deea",
+      "source": "evidence/private-render-g28-trailer-final/trailer-release.png",
+      "type": "native-production-scene",
+      "fixture": "staged position / component transactions; carriage G1 funded via valid model operations",
+      "not_claimed": [
+        "human playthrough",
+        "art acceptance",
+        "performance certification"
+      ]
+    },
+    {
+      "file": "art/reference/v0.1.28/actual/trailer-attached.png",
+      "sha256": "45f9e7f94708cb60facf4b2f4ef4736026cee6c4c089657b49990ff217c12ed6",
+      "source": "evidence/private-render-g28-trailer-final/trailer-attached.png",
+      "type": "native-production-scene",
+      "fixture": "staged position / component transactions; carriage G1 funded via valid model operations",
+      "not_claimed": [
+        "human playthrough",
+        "art acceptance",
+        "performance certification"
+      ]
+    }
+  ],
+  "safety": "existing private non-input desktop and independent 30-second watchdog; no OS input injection"
+}

@@ -1,0 +1,40 @@
+{
+  "phase": "0.1.22 reproducible source; integration status tracked in docs/ai/STATE.json",
+  "license": "CC0",
+  "official_metadata": "https://files.makehumancommunity.org/sites/default/files/assets.json",
+  "metadata_sha256": "f3c801c13a4c75809d941212cb0ddf0319a5a9025022129be601f46bcf30dfc9",
+  "asset_record": {
+    "username": "wolgade",
+    "files": {
+      "mhmat": "http://files.makehumancommunity.org/sites/default/files/skins/14/557794004/young_caucasian_male_genitals.mhmat",
+      "diffuse": "http://files.makehumancommunity.org/sites/default/files/skins/14/1853384460/young_lightskinned_male_genitals_diffuse.png",
+      "thumb": "http://files.makehumancommunity.org/sites/default/files/skins/14/606631940/young_caucasian_male_genitals.thumb"
+    },
+    "changed": "2017-03-11",
+    "uid": 14,
+    "license": "CC0",
+    "title": "Young Caucasian Male with Genitals",
+    "created": "2015-09-15",
+    "nid": 89,
+    "type": "skin",
+    "compatibility": "1.1.x",
+    "description": "This is the former official skin texture with genital graphics. Edit 2017-03-11: Title changed by request. The skin itself is not altered."
+  },
+  "files": [
+    {
+      "kind": "mhmat",
+      "url": "https://files.makehumancommunity.org/sites/default/files/skins/14/557794004/young_caucasian_male_genitals.mhmat",
+      "bytes": 1025,
+      "sha256": "8cc8768d812055a6c024376acfed423f122525b18589b5231679ad090b1ecc5d",
+      "project_source_path": "tools/player_sources/skin/young_caucasian_male_genitals.mhmat"
+    },
+    {
+      "kind": "diffuse",
+      "url": "https://files.makehumancommunity.org/sites/default/files/skins/14/1853384460/young_lightskinned_male_genitals_diffuse.png",
+      "bytes": 3693828,
+      "sha256": "862a26e335e958b70534cb5f0d7c47ef30ab148a56c42b3e9da969cf76f12963",
+      "project_source_path": "tools/player_sources/skin/young_lightskinned_male_genitals_diffuse.png"
+    }
+  ],
+  "use": "Head UV regions only. Original former official skin, explicitly CC0 in official individual asset metadata. Fully clothed body. Aksel diffuse rejected due painted bruising."
+}

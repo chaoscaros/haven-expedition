@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Pure route geometry plus simulation fuel reconciliation; no scenes, saves or GUI.
 const PLANNER=preload("res://scripts/route_planner.gd")
 const WORLD=preload("res://scripts/world.gd")
@@ -239,7 +241,7 @@ func _test_fuel_against_simulation()->void:
 	for g3 in [false,true]:
 		var estimate: Dictionary=planner.estimate(route,g3)
 		for speed in [8.0,12.0]:
-			var sim=SIMULATION.new()
+			var sim=LegacyFixture.new_sim()
 			sim.state.upgrades.G3=g3
 			sim.state.upgrades.workshop=g3
 			var initial_fuel: float=sim.state.fuel

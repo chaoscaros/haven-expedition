@@ -36,13 +36,15 @@ func apply(world: Node3D) -> void:
 			_geometry = document.generate_scene(state)
 	add_child(_geometry)
 	var palette: Dictionary = {}
-	for key in ["wool","linen"]:
+	for key in ["wool","linen","curtain","curtain_border","rug"]:
 		var cloth := ShaderMaterial.new()
 		cloth.shader = FABRIC
-		cloth.set_shader_parameter("cloth_color",Color("647363") if key == "wool" else Color("b6b09b"))
-		cloth.set_shader_parameter("weave_scale",140.0 if key == "wool" else 210.0)
+		var colors: Dictionary = {"wool":"65796e","linen":"c6bea7","curtain":"aaa995","curtain_border":"536a6d","rug":"79715a"}
+		cloth.set_shader_parameter("cloth_color",Color(colors[key]))
+		cloth.set_shader_parameter("weave_scale",120.0 if key in ["wool","rug"] else 180.0)
+		cloth.set_shader_parameter("weave_style",3 if key == "rug" else (2 if key == "curtain" else 1))
 		palette[key] = cloth
-	for pair in [["iron",Color("343c3d"),0.60,0.69],["hardware",Color("82918e"),0.78,0.41],["leather",Color("68513d"),0.0,0.84],["paper",Color("c6bea7"),0.0,0.92],["wood",Color("857057"),0.0,0.88],["bottle",Color("465a43"),0.0,0.24],["embers",Color("6e2710"),0.0,0.92]]:
+	for pair in [["iron",Color("343c3d"),0.60,0.69],["hardware",Color("929286"),0.72,0.38],["leather",Color("68513d"),0.0,0.84],["paper",Color("c6bea7"),0.0,0.92],["wood",Color("857057"),0.0,0.88],["bottle",Color("465a43"),0.0,0.24],["embers",Color("6e2710"),0.0,0.92],["paint",Color("8b9b91"),0.0,0.72],["enamel",Color("d0cbb4"),0.12,0.27]]:
 		var material := StandardMaterial3D.new()
 		material.albedo_color = pair[1]
 		material.metallic = pair[2]
@@ -52,8 +54,14 @@ func apply(world: Node3D) -> void:
 		var wood: Material = world.surface_material("wood")
 		if wood is StandardMaterial3D:
 			var rough_wood := wood.duplicate() as StandardMaterial3D
-			rough_wood.albedo_color = Color("a89780")
-			rough_wood.roughness = 0.88
+			rough_wood.albedo_color = Color("b3a28a")
+			rough_wood.roughness = 0.78
+			# Authored component UVs select one photographed timber strip. World
+			# triplanar would ignore them and stamp wall-scale plank seams on legs.
+			rough_wood.uv1_triplanar = false
+			rough_wood.uv1_world_triplanar = false
+			rough_wood.uv1_scale = Vector3.ONE
+			rough_wood.normal_scale = 0.28
 			palette.wood = rough_wood
 	# Only the old real stove light illuminates the room. Ember faces glow softly
 	# through the unchanged fire aperture; no Light3D or new shadow pass is added.
@@ -65,7 +73,7 @@ func apply(world: Node3D) -> void:
 		if palette.has(key): instance.material_override = palette[key]
 		instance.visibility_range_end = 65.0
 		instance.visibility_range_end_margin = 5.0
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key in ["wool","linen"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key in ["wool","linen","curtain","wood","paint"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_add_botanical_picture()
 
 func _add_botanical_picture() -> void:

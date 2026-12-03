@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Narrow migration probe: actual _load, new equipment colliders and production
 ## _walk only. Explicit old-save positions; no GUI, formal saves or driving test.
 var game
@@ -50,16 +52,26 @@ func candidate_is_clear(foot:Vector3)->bool:
 	return game.get_world_3d().direct_space_state.intersect_shape(query,1).is_empty()
 
 func truck_hits()->Array[String]:
+	return truck_hits_at(game.truck.global_position,game.truck.global_rotation.y)
+
+func truck_hits_at(origin:Vector3,rotation_y:float=0.0)->Array[String]:
 	var query:=PhysicsShapeQueryParameters3D.new()
 	var box:=BoxShape3D.new();box.size=Vector3(1.95,1.65,4.0)
 	query.shape=box
-	query.transform=game.truck.global_transform*Transform3D(Basis.IDENTITY,Vector3(0,0.825,0))
+	query.transform=Transform3D(Basis(Vector3.UP,rotation_y),origin)*Transform3D(Basis.IDENTITY,Vector3(0,0.825,0))
 	query.margin=0.0;query.exclude=[game.player.get_rid(),game.truck.get_rid()]
 	var result:Array[String]=[]
 	for hit:Dictionary in game.get_world_3d().direct_space_state.intersect_shape(query,64):
 		if hit.collider is Node and hit.collider.has_meta("collision_role"):
 			result.append(str(hit.collider.get_meta("station_id",""))+":"+str(hit.collider.get_meta("collision_role")))
 	return result
+
+func progress_snapshot()->Dictionary:
+	var value:Dictionary=game.sim.state.duplicate(true)
+	value.erase("last_message")
+	value.erase("session")
+	# JSON loads numbers as floats; compare the persisted representation.
+	return JSON.parse_string(JSON.stringify(value))
 
 func nearby_clear_candidate(origin:Vector3)->Dictionary:
 	# Probe only. Never moves the actor or edits production code. Test a small
@@ -87,7 +99,7 @@ func _run()->void:
 	game.set_process(false);game.set_physics_process(false)
 	game.verification=true;game.save_path=test_save;game.window_focused=true
 	Engine.max_fps=0
-	game._new_game()
+	LegacyFixture.start_game(game)
 	var cases:Array[Dictionary]=[
 		{"id":"C_machine","site":"C","offset":Vector3(1,0.26,-9)},
 		{"id":"A_parts_table","site":"A","offset":Vector3(3.5,0.26,-5.5)},
@@ -101,7 +113,7 @@ func _run()->void:
 	for fixture:Dictionary in [cases[0],cases[2],cases[5]]:
 		await probe_truck(fixture)
 	check(digest(formal_path)==formal_hash,"formal slot1 unchanged")
-	var output:={"method":"Actual isolated save _load then production _walk at 60 physics Hz, 4 cardinal directions for at most 4 seconds each; blocked cases additionally try forward+jump. Three truck fixtures use real _drive with forward/reverse and steering combinations for at most 6 seconds. Explicitly positioned legacy overlap fixtures. No native/performance claim.","checks":checks,"failures":failures,"samples":samples,"truck_samples":truck_samples,"formal_before":formal_hash,"formal_after":digest(formal_path),"main_sha256_start":main_hash,"main_sha256_end":digest("res://scripts/main.gd"),"equipment_sha256_start":equipment_hash,"equipment_sha256_end":digest("res://scripts/expedition_sites.gd")}
+	var output:={"method":"Query the seven original saved player positions and three saved truck positions before _load to prove equipment overlap. After deferred production load recovery, require clear equipment collision, bounded local relocation and unchanged gameplay state. Then production _walk at 60 physics Hz in four cardinal directions for at most four seconds each; three truck fixtures use real _drive forward/reverse/steering for at most six seconds. Positioned fixtures only; no native/performance claim.","checks":checks,"failures":failures,"samples":samples,"truck_samples":truck_samples,"formal_before":formal_hash,"formal_after":digest(formal_path),"main_sha256_start":main_hash,"main_sha256_end":digest("res://scripts/main.gd"),"equipment_sha256_start":equipment_hash,"equipment_sha256_end":digest("res://scripts/expedition_sites.gd")}
 	var file:=FileAccess.open("res://../evidence/legacy-equipment-load-v0111.json",FileAccess.WRITE)
 	file.store_string(JSON.stringify(output,"\t"));file.close()
 	print("LEGACY_EQUIPMENT_LOAD ",JSON.stringify({"checks":checks,"failures":failures,"report":"evidence/legacy-equipment-load-v0111.json"}))
@@ -110,20 +122,30 @@ func _run()->void:
 func probe(fixture:Dictionary)->void:
 	var origin:Vector3=game.world.locations[fixture.site]+fixture.offset
 	var case_result:={"id":fixture.id,"saved_foot":origin,"attempts":[],"escaped_directions":0}
+	# _load already resolves equipment penetration after one physics frame. The
+	# original precondition belongs at the saved position, before that recovery.
+	var saved_hits:=equipment_hits(origin)
+	case_result["saved_equipment_hits"]=saved_hits
+	check(not saved_hits.is_empty(),"fixture starts inside new equipment: "+str(fixture.id))
 	for direction:int in [KEY_W,KEY_S,KEY_A,KEY_D]:
-		game.sim.new_game()
+		LegacyFixture.reset_sim(game.sim)
 		game.sim.state["session"]={"player":[origin.x,origin.y,origin.z],"truck":[5,0.35,7],"truck_yaw":0.0,"yaw":0.0,"pitch":-0.06,"driving":false,"deployed":false}
+		var before_load:=progress_snapshot()
 		check(game.sim.save_game(test_save),"isolated legacy fixture save "+str(fixture.id))
 		game._load()
 		await physics_frame
 		await physics_frame
 		var loaded:Vector3=game.player.position
 		var initial_hits:=equipment_hits(loaded)
+		var relocated:=Vector2(loaded.x-origin.x,loaded.z-origin.z).length()
+		check(initial_hits.is_empty(),"load resolves equipment collision: "+str(fixture.id)+" / "+OS.get_keycode_string(direction))
+		check(relocated>0.01 and relocated<=3.01,"player recovery stays within 3m of saved position: "+str(fixture.id))
+		check(progress_snapshot()==before_load,"player recovery preserves inventory and gameplay progress: "+str(fixture.id))
 		if direction==KEY_W:
 			case_result["initial_equipment_hits"]=initial_hits
 			case_result["loaded_foot"]=loaded
 			case_result["nearby_clear_candidate"]=nearby_clear_candidate(loaded)
-			check(not initial_hits.is_empty(),"fixture starts inside new equipment: "+str(fixture.id))
+			case_result["recovery_distance_m"]=relocated
 		key(direction,true)
 		var escaped:=false
 		var ticks:=0
@@ -158,18 +180,26 @@ func probe(fixture:Dictionary)->void:
 func probe_truck(fixture:Dictionary)->void:
 	var origin:Vector3=game.world.locations[fixture.site]+fixture.offset
 	var result:={"id":fixture.id,"saved_truck":origin,"attempts":[],"escaped_directions":0}
+	var saved_hits:=truck_hits_at(origin)
+	result["saved_equipment_hits"]=saved_hits
+	check(not saved_hits.is_empty(),"truck fixture starts inside new equipment: "+str(fixture.id))
 	for keys:Array in [[KEY_W],[KEY_S],[KEY_W,KEY_D],[KEY_S,KEY_A]]:
-		game.sim.new_game()
+		LegacyFixture.reset_sim(game.sim)
 		game.sim.state["session"]={"player":[5,0.35,7],"truck":[origin.x,origin.y,origin.z],"truck_yaw":0.0,"yaw":0.0,"pitch":-0.06,"driving":true,"deployed":false}
+		var before_load:=progress_snapshot()
 		check(game.sim.save_game(test_save),"isolated truck fixture save "+str(fixture.id))
 		game._load()
 		await physics_frame
 		await physics_frame
 		var loaded:Vector3=game.truck.position
 		var initial_hits:=truck_hits()
+		var relocated:=Vector2(loaded.x-origin.x,loaded.z-origin.z).length()
+		check(initial_hits.is_empty(),"load resolves truck equipment collision: "+str(fixture.id))
+		check(relocated>0.01 and relocated<=6.01,"truck recovery stays within 6m of saved position: "+str(fixture.id))
+		check(progress_snapshot()==before_load,"truck recovery preserves cargo and gameplay progress: "+str(fixture.id))
 		if result.attempts.is_empty():
 			result["loaded_truck"]=loaded;result["initial_equipment_hits"]=initial_hits
-			check(not initial_hits.is_empty(),"truck fixture starts inside new equipment: "+str(fixture.id))
+			result["recovery_distance_m"]=relocated
 		for code:int in keys:key(code,true)
 		var ticks:=0
 		var escaped:=false

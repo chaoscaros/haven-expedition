@@ -1,0 +1,15 @@
+{
+  "version": "0.1.24",
+  "kind": "AI生成的美术目标参考，非实机、非完成证据",
+  "generator": "OpenAI内置imagegen",
+  "date": "2026-12-02",
+  "prompt_file": "concept-prompt.txt",
+  "references": [
+    "art/reference/v0.1.23/actual/route-yard.png",
+    "art/reference/v0.1.23/actual/driver.png"
+  ],
+  "files": {
+    "target-concept.png": "e8fdb30868cfa5d131672da7add507b0f6ae52e03872dbb226037b2d24349e89",
+    "concept-prompt.txt": "9673a2442feef0f810aba2e4cf92f4070ed7a4b136382ea897d25111e40fec96"
+  }
+}

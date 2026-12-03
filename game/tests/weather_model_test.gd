@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Pure weather and RefCounted simulation checks; no scene, wall-clock weather, or real saves.
 
 const Weather = preload("res://scripts/weather_model.gd")
@@ -66,38 +68,38 @@ func _test_cycle() -> void:
 	finished.append("cycle")
 
 func _test_exposure() -> void:
-	var clear = Simulation.new()
+	var clear = LegacyFixture.new_sim()
 	clear.tick(60, {})
 	near(clear.state.stats.warmth, 96, "legacy non-severe exposure remains four per minute")
-	var severe = Simulation.new()
+	var severe = LegacyFixture.new_sim()
 	severe.tick(60, {"severe":true})
 	near(severe.state.stats.warmth, 90, "legacy severe exposure remains ten per minute")
-	var explicit = Simulation.new()
+	var explicit = LegacyFixture.new_sim()
 	explicit.tick(60, {"severe":true,"cold_rate":7.0,"shelter_factor":0.5})
 	near(explicit.state.stats.warmth, 96.5, "explicit weather rate and shelter reduction combine once")
 	for spec in [[-2.0,100.0],[0.0,100.0],[5.0,95.0],[100.0,90.0]]:
-		var sim = Simulation.new()
+		var sim = LegacyFixture.new_sim()
 		sim.tick(60, {"cold_rate":spec[0]})
 		near(sim.state.stats.warmth, spec[1], "finite cold override is clamped")
 	for spec in [[-2.0,90.0],[0.0,90.0],[0.25,92.5],[0.65,96.5],[1.0,96.5],[100.0,96.5]]:
-		var sim = Simulation.new()
+		var sim = LegacyFixture.new_sim()
 		sim.tick(60, {"cold_rate":10.0,"shelter_factor":spec[0]})
 		near(sim.state.stats.warmth, spec[1], "shelter reduction cannot exceed sixty-five percent")
 	for invalid in [NAN, INF, -INF, "10", null, true, [], {}]:
-		var sim = Simulation.new()
+		var sim = LegacyFixture.new_sim()
 		sim.tick(60, {"severe":true,"cold_rate":invalid,"shelter_factor":invalid})
 		near(sim.state.stats.warmth, 90.0, "invalid weather/shelter override falls back to legacy exposure")
 		check(sim._valid_state(sim.state), "invalid override cannot poison a valid save state")
-	var zero = Simulation.new()
+	var zero = LegacyFixture.new_sim()
 	zero.state.stats.warmth = 0.0
 	zero.tick(120, {"cold_rate":0.0})
 	near(zero.state.stats.warmth, 0.0, "zero cold rate remains finite at zero warmth")
 	near(zero.state.stats.health, 100.0, "zero cold rate creates no cold injury")
-	var sheltered = Simulation.new()
+	var sheltered = LegacyFixture.new_sim()
 	sheltered.state.stats.warmth = 1.0
 	sheltered.tick(120, {"cold_rate":10.0,"shelter_factor":1.0})
 	near(sheltered.state.stats.health, 100.0 - (2.0 - 1.0 / 3.5) * 2.0, "temporary shelter delays but cannot eliminate cold injury")
-	var home = Simulation.new()
+	var home = LegacyFixture.new_sim()
 	home.state.heater_minutes = 0.0
 	home.state.stats.warmth = 0.0
 	home.tick(600, {"at_base":true,"cold_rate":10.0,"shelter_factor":0.0,"severe":true})
@@ -107,7 +109,7 @@ func _test_exposure() -> void:
 	home.state.stats.water = 0.0
 	home.tick(3600, {"at_base":true,"cold_rate":10.0})
 	near(home.state.stats.health, 100.0, "weather change does not introduce starvation damage")
-	var powered = Simulation.new()
+	var powered = LegacyFixture.new_sim()
 	powered.state.stats.warmth = 20.0
 	powered.state.fuel = 0.5
 	powered.tick(60, {"heated":true,"cold_rate":10.0,"shelter_factor":0.65})
@@ -116,8 +118,8 @@ func _test_exposure() -> void:
 	finished.append("exposure")
 
 func _test_partitioning() -> void:
-	var whole = Simulation.new()
-	var split = Simulation.new()
+	var whole = LegacyFixture.new_sim()
+	var split = LegacyFixture.new_sim()
 	whole.state.stats.warmth = 10.0
 	split.state.stats.warmth = 10.0
 	var context := {"cold_rate":10.0,"shelter_factor":0.65}
@@ -127,8 +129,8 @@ func _test_partitioning() -> void:
 	for key in ["warmth","health","food","water","energy"]:
 		near(split.state.stats[key], whole.state.stats[key], "fixed exposure is invariant to quarter-second frame subdivision: " + key)
 	near(split.state.elapsed, whole.state.elapsed, "partitioned time conserves elapsed seconds")
-	whole = Simulation.new()
-	split = Simulation.new()
+	whole = LegacyFixture.new_sim()
+	split = LegacyFixture.new_sim()
 	whole.tick(1960.0, {"at_base":true})
 	for duration in [359.75, 0.25, 120.0, 180.0, 120.0, 780.0, 400.0]:
 		split.tick(duration, {"at_base":true})
@@ -142,7 +144,7 @@ func _test_partitioning() -> void:
 	finished.append("partitioning")
 
 func _test_persistence_and_rest() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	sim.state.elapsed = 270.0
 	check(Weather.sample(sim.state.elapsed).warning, "rest begins during forecast warning")
 	check(sim.rest().ok, "existing five-minute base rest remains available")
@@ -161,7 +163,7 @@ func _test_persistence_and_rest() -> void:
 	file.store_string(JSON.stringify({"schema_version":1,"state":old_state}))
 	file.close()
 	var before := FileAccess.get_sha256(path)
-	var restored = Simulation.new()
+	var restored = LegacyFixture.new_sim()
 	check(restored.load_game(path), "old schema 1 save loads without weather-specific fields")
 	check(Weather.sample(restored.state.elapsed) == Weather.sample(sim.state.elapsed), "weather resumes exactly from saved elapsed time")
 	check(FileAccess.get_sha256(path) == before, "weather derivation never rewrites loaded save")

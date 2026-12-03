@@ -1,0 +1,27 @@
+{
+  "generated_concept": false,
+  "images": [
+    {
+      "sha256": "70384958e228d72429de8954dbbda9726d7ff23bc4abbf4aeecf2daf5eef37c1",
+      "scope": "原生隔离桌面受控场景；为覆盖功能注入测试材料，非正式存档或人工通关",
+      "path": "art/reference/v0.1.27/actual/caravan-layout.png"
+    },
+    {
+      "sha256": "6580c7b72cb507a3477c0a43229593f18896804e5ac08d07d09bcd452ddad529",
+      "scope": "原生隔离桌面受控场景；为覆盖功能注入测试材料，非正式存档或人工通关",
+      "path": "art/reference/v0.1.27/actual/caravan-linked.png"
+    },
+    {
+      "sha256": "5707befb182b727d53820b7a688a28305f1764507ae62f9fd72b71e6ff21815a",
+      "scope": "原生隔离桌面受控场景；为覆盖功能注入测试材料，非正式存档或人工通关",
+      "path": "art/reference/v0.1.27/actual/caravan-upper-floor.png"
+    },
+    {
+      "sha256": "7f69fe3bdd43df69ed32810d5394fab41fb93c97dbf506e2b8730541e77215f3",
+      "scope": "原生隔离桌面受控场景；为覆盖功能注入测试材料，非正式存档或人工通关",
+      "path": "art/reference/v0.1.27/actual/caravan-driving.png"
+    }
+  ],
+  "report": "evidence/G27-final-verification.json",
+  "version": "0.1.27"
+}

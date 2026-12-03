@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 const HUD=preload("res://scripts/hud.gd")
 const UI=preload("res://scripts/field_ui.gd")
 const SIM=preload("res://scripts/simulation.gd")
@@ -21,7 +23,7 @@ func _run()->void:
 	root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
 	root.size=Vector2i(1440,900)
 	var hud=HUD.new();root.add_child(hud);hud.setup()
-	var sim=SIM.new()
+	var sim=LegacyFixture.new_sim()
 	var before:Dictionary=sim.state.duplicate(true)
 	hud.refresh(sim.state,sim.cargo_weight(),sim.cargo_capacity(),0)
 	hud.set_world_context(true,0,false,42.1)
@@ -41,19 +43,21 @@ func _run()->void:
 	check(UI.paper_texture().get_image().get_pixel(0,0).a==0,"legacy texture surface adds no parchment tint or grain")
 	for label in [hud.status,hud.forecast_label,hud.hint,hud.preview_status,hud.stat_labels.cargo,hud.vehicle_heading]:
 		check(label.get_theme_font_size("font_size")>=16,"secondary gameplay type is at least 16: "+str(label.name))
-		check(label.get_theme_constant("outline_size")==0 and label.get_theme_constant("shadow_offset_y")==1,"world type uses offset shadow instead of heavy outline")
-	check(hud.compass.get_theme_font_size("font_size")==26 and hud.objective.get_theme_font_size("font_size")==20,"location and task have a stronger type hierarchy")
-	check(hud.compass.get_theme_font("font").font_weight==600 and hud.objective.get_theme_font("font").font_weight==600,"location and objective use installed semibold font")
-	check(hud.vehicle_speed.get_theme_font_size("font_size")==24 and hud.vehicle_speed.text=="42 km/h","speed is a readable truthful instrument value")
-	for key in ["health","warmth","food","water","energy"]:
-		var readout:Dictionary=hud.bars[key].get_readout()
-		check(readout.number_font_size==26 and readout.label_font_size==16 and readout.indicator=="segmented",key+" uses large field instrument readout")
-		check(readout.value==float(sim.state.stats[key]),key+" styling preserves actual value")
-		hud.bars[key].set_value(8,true)
-		readout=hud.bars[key].get_readout()
-		check(not str(readout.status_text).is_empty() and str(readout.label_text).contains(str(readout.status_text)),key+" low state retains explicit visible warning")
-		var font:Font=hud.bars[key]._font
-		check(font.get_string_size(str(readout.label_text),HORIZONTAL_ALIGNMENT_LEFT,-1,16).x<=hud.bars[key].size.x-4,key+" full warning fits at 16px without shrinking")
+		if label in [hud.status,hud.forecast_label,hud.stat_labels.cargo,hud.vehicle_heading]:
+			check(label.get_theme_constant("outline_size")==2,"world readout has a tight glyph outline over bright terrain")
+		elif label==hud.hint:check(label.get_theme_color("font_color").a==0 and label.get_display_groups().size()>0,"keycap helper suppresses native label only while providing custom readable groups")
+		else:check(label.get_theme_constant("outline_size")==0 and label.get_theme_constant("shadow_offset_y")==1,"other world type retains offset shadow")
+	check(hud.compass.get_theme_font_size("font_size")==22 and hud.objective.get_theme_font_size("font_size")==18,"location title and objective body have distinct hierarchy")
+	check(hud.compass.get_theme_font("font").font_weight==600 and hud.objective.get_theme_font("font").font_weight==400,"location is semibold while objective body stays regular")
+	check(hud.vehicle_speed.get_theme_font_size("font_size")==28 and hud.vehicle_speed.text=="42 km/h","speed is a readable truthful primary instrument value")
+	check(hud.vitals.get_readout().primary=="health" and hud.vitals.get_readout().secondary_style=="thin_bars","primary health ring and subordinate strips preserve hierarchy")
+	for key in hud.vitals.KEYS:
+		check(hud.vitals.values[key]==float(sim.state.stats[key]),key+" styling preserves actual value")
+		hud.vitals.set_value(key,8,true)
+		check(hud.vitals.get_readout().warnings.has(hud.vitals.WARNINGS[key]),key+" low state retains explicit warning")
+		var exact:Label=hud.vitals.exact_labels[key]
+		check(exact.text.contains("8.0 / 100") and exact.text.contains(hud.vitals.WARNINGS[key]),key+" exact label includes value and warning")
+		check(exact.get_theme_font("font").get_string_size(exact.text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x<=hud.vitals.details_panel.size.x-28,key+" detailed warning fits the disclosure")
 	check(sim.state==before,"all cosmetic readout operations preserve simulation")
 	check(hud.prompt is Label and hud.prompt.text=="E 进入住所整备","main Label.text contract is unchanged")
 	var presentation:Dictionary=hud.prompt.get_presentation()
@@ -85,15 +89,15 @@ func _run()->void:
 	var focus_surface:StyleBoxFlat=primary.get_theme_stylebox("focus")
 	check(focus_surface.expand_margin_left>=3 and focus_surface.border_width_left>=3,"primary keyboard focus is outside its pale fill")
 	hud.close_panel()
-	# Actual shipping content scale: 1440x900 content in a 1280x800 window.
+	# Actual shipping content scale: 1440x810 content in a 1280x720 window.
 	root.content_scale_mode=Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-	root.content_scale_size=Vector2i(1440,900)
-	root.size=Vector2i(1280,800)
+	root.content_scale_size=Vector2i(1440,810)
+	root.size=Vector2i(1280,720)
 	await settle()
-	check(hud.status.get_theme_font_size("font_size")>=16 and hud.bars.health.get_readout().number_font_size==26,"shipping scale keeps larger logical typography")
+	check(hud.status.get_theme_font_size("font_size")>=16 and hud.vitals.get_readout().primary=="health","shipping scale retains primary health type hierarchy")
 	check(hud.release_button.get_global_rect().size.y>=44,"release button logical target remains 44px or larger")
 	var report={"checks":checks,"passed":checks-failures.size(),"failures":failures,"scope":"Headless production widgets, state truthfulness, typography bounds and shared material contracts. Native appearance is reviewed separately."}
-	var file:=FileAccess.open("res://../evidence/field-ui-modern-v0118-test.json",FileAccess.WRITE)
+	var file:=FileAccess.open("res://../evidence/field-ui-v0124-test.json",FileAccess.WRITE)
 	if file:file.store_string(JSON.stringify(report,"\t"));file.close()
 	print("FIELD_UI_TEST ",JSON.stringify(report))
 	hud.queue_free();await process_frame

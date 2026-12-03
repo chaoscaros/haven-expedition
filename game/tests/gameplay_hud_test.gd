@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Real HUD nodes and Viewport GUI routing; no game world or player saves.
 const HUD=preload("res://scripts/hud.gd")
 const SIM=preload("res://scripts/simulation.gd")
@@ -21,7 +23,7 @@ func check(ok:bool,title:String)->void:
 	if not ok:failures.append(title);push_error(title)
 func settle()->void:
 	for frame in range(4):await process_frame
-func inside(c:Control)->bool:return Rect2(Vector2.ZERO,Vector2(root.size)).grow(1).encloses(c.get_global_rect())
+func inside(c:Control)->bool:return Rect2(Vector2.ZERO,hud.root.size).grow(1).encloses(c.get_global_rect())
 func separate(a:Control,b:Control,title:String)->void:
 	check(not a.get_global_rect().intersects(b.get_global_rect()),title)
 func click(point:Vector2)->void:
@@ -36,10 +38,8 @@ func motion(point:Vector2)->void:
 	root.push_input(event,true)
 
 func _run()->void:
-	root.content_scale_size=Vector2i.ZERO
-	root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
 	hud=HUD.new();root.add_child(hud);hud.setup();hud.set_process(false)
-	sim=SIM.new()
+	sim=LegacyFixture.new_sim()
 	sink=PointerSink.new();root.add_child(sink)
 	hud.action.connect(func(command:String,payload:Variant):events.append([command,payload]))
 	await settle()
@@ -60,7 +60,7 @@ func _run()->void:
 		hud.compass.text="山坡维修站"
 		hud.status.text="冷锋逼近  −11°C  ·  风 10m/s  ·  距家 1100m"
 		hud.navigation.text="B 维修站 · 直线 472 m · 右前方"
-		hud.objective.text="机床已运回，在基地选择位置建立精密工坊。"
+		hud.set_objective("机床已运回，在基地选择位置建立精密工坊。")
 		hud.set_preview_seconds(21)
 		hud.set_world_context(true,0,false,31.4)
 		sim.state.fuel=5.2
@@ -76,11 +76,15 @@ func _run()->void:
 		separate(hud.release_button,hud.vehicle_panel,"release and vehicle data separate")
 		separate(hud.release_button,hud.hint,"release and key hints separate")
 		separate(hud.preview_status,hud.location_panel,"preview and location separate")
+		separate(hud.heading_strip,hud.vitals,"heading does not collide with compact survival cluster")
+		separate(hud.heading_strip,hud.task_panel,"heading does not collide with task")
+		separate(hud.preview_status,hud.forecast_panel,"remote countdown does not collide with weather alert")
+		check(hud.vitals.position.y>hud.root.size.y*.5 and hud.vitals.size.x<=400,"survival cluster occupies lower left with subordinate strips")
 		check(hud.release_button.size.y>=44,"release target at least 44px high")
 		check(hud.preview_status.is_visible_in_tree() and hud.preview_status.text.contains("21 秒后自动关闭") and hud.preview_status.text.contains("副本"),"preview keeps actual countdown/automatic close/copy notice")
 		check(hud.preview_status.get_theme_font_size("font_size")>=16,"preview text at least 16 logical pixels")
 		check(hud.vehicle_speed.text=="31 km/h" and hud.stat_labels.vehicle.text.contains("5.2") and hud.stat_labels.vehicle.text.contains("偏低"),"relevant vehicle readout uses supplied speed and actual low fuel")
-		check(hud.bars.warmth.get_readout().value==8 and str(hud.bars.warmth.get_readout().label_text).contains("低温"),"low body temperature keeps numeric and textual warning")
+		check(hud.vitals.values.warmth==8 and hud.vitals.exact_labels.warmth.text.contains("低温"),"low body temperature keeps numeric and textual warning")
 		layouts.append({"viewport":str(dimensions),"location":str(hud.location_panel.get_global_rect()),"task":str(hud.task_panel.get_global_rect()),"weather":str(hud.forecast_panel.get_global_rect()),"vehicle":str(hud.vehicle_panel.get_global_rect()),"release":str(hud.release_button.get_global_rect())})
 		var before:=events.size()
 		click(hud.release_button.get_global_rect().get_center());await settle()
@@ -90,19 +94,37 @@ func _run()->void:
 			var old:=sink.motions;motion(point)
 			check(not hud.blocks_world_pointer(point) and sink.motions==old+1,"passive overlay passes real motion to world phase")
 		check(hud.blocks_world_pointer(hud.release_button.get_global_rect().get_center()),"release button still blocks world look")
-	# Hysteresis prevents an unstable vehicle readout at its display boundary.
+	# Vehicle instruments belong to driving, with no walking proximity pop-in.
 	hud.set_world_context(false,30,true,0)
 	check(not hud.vehicle_panel.visible,"far vehicle is hidden even at base")
 	hud.set_world_context(false,11,true,0)
 	check(not hud.vehicle_panel.visible,"11m does not reopen hidden vehicle data")
 	hud.set_world_context(false,10,true,0)
-	check(hud.vehicle_panel.visible and not hud.vehicle_speed.visible,"10m shows nearby vehicle without invented speed")
+	check(not hud.vehicle_panel.visible and not hud.vehicle_speed.visible,"10m walking keeps vehicle data hidden")
 	hud.set_world_context(false,11.9,false,0)
-	check(hud.vehicle_panel.visible,"11.9m retains already visible data")
+	check(not hud.vehicle_panel.visible,"walking near car never opens driving instruments")
 	hud.set_world_context(false,12,false,0)
 	check(not hud.vehicle_panel.visible,"12m hides vehicle data")
 	hud.set_world_context(true,100,false,19)
 	check(hud.vehicle_panel.visible,"driving overrides distance")
+	# Camera yaw has opposite sign to compass bearing in Godot's -Z forward convention.
+	for sample in [[0.0,0.0],[-PI*.5,90.0],[PI,180.0],[PI*.5,270.0]]:
+		hud.set_bearing(sample[0],.2,true)
+		var readout:Dictionary=hud.heading_strip.get_readout()
+		check(is_equal_approx(readout.heading,sample[1]),"compass follows actual yaw %s"%sample[0])
+		check(readout.target_relative<0,"positive relative waypoint is shown to camera left")
+	var heading_before:Dictionary=hud.heading_strip.get_readout().duplicate()
+	hud.set_bearing(NAN,0,false)
+	check(hud.heading_strip.get_readout()==heading_before,"invalid heading never poisons drawing coordinates")
+	hud.set_bearing(0,0,false)
+	check(not hud.heading_strip.get_readout().target_visible,"arrived or absent destination removes target diamond")
+	await settle()
+	var task_point:Vector2=hud.task_toggle.get_global_rect().get_center()
+	check(hud.blocks_world_pointer(task_point),"task disclosure blocks look on the button only")
+	click(task_point);await settle()
+	check(hud.task_open and hud.task_detail.visible and hud.objective.visible,"real pointer click opens full objective while preserving summary")
+	click(task_point);await settle()
+	check(not hud.task_open and not hud.task_detail.visible and hud.objective.visible,"second click closes full objective while preserving summary")
 	hud.show_panel("pause","已暂停","",[{"label":"继续","command":"close"}])
 	hud.set_world_context(true,0,false,0)
 	await settle()
@@ -116,11 +138,11 @@ func _run()->void:
 	hud.show_title({"title":"归途","continue_enabled":false,"continue_reason":"还没有旅程存档","new_command":"new","footer":"移动鼠标观察","version":"0.1.15"})
 	await settle()
 	check(hud.modal.visible and hud.modal_kind=="title" and hud.title_view.visible,"title modal contract retained")
-	check(hud.preview_status.position.x>root.size.x*.5 and hud.preview_status.z_index>hud.modal.z_index,"title preview keeps upper-right overlay contract")
+	check(hud.preview_status.position.x>hud.root.size.x*.5 and hud.preview_status.z_index>hud.modal.z_index,"title preview keeps upper-right overlay contract")
 	hud.close_panel();await settle()
-	check(hud.preview_status.position==Vector2(46,116),"closing title restores gameplay preview")
+	check(hud.preview_status.position==Vector2(hud.root.size.x*.5-270,hud.root.size.y-74),"closing title restores unobstructed lower gameplay preview")
 	var report={"checks":checks,"passed":checks-failures.size(),"failures":failures,"layouts":layouts,"headless":true,"native_visual_review":false}
-	var file:=FileAccess.open("res://../evidence/gameplay-hud-v0116-test.json",FileAccess.WRITE)
+	var file:=FileAccess.open("res://../evidence/gameplay-hud-v0124-test.json",FileAccess.WRITE)
 	if file:file.store_string(JSON.stringify(report,"\t"));file.close()
 	print("GAMEPLAY_HUD_TEST ",JSON.stringify(report))
 	hud.queue_free();sink.queue_free();await process_frame

@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Production main callbacks + actual physics queries with positioned fixtures.
 ## Work completion is stepped explicitly; this is not driving/native-render acceptance.
 ## Only the uniquely named user:// save below may be written.
@@ -71,7 +73,7 @@ func settle()->void:
 	await process_frame
 
 func fresh()->void:
-	game._new_game()
+	LegacyFixture.start_game(game)
 	game.sim.state.materials={"S":100,"M":20,"E":20,"P":100}
 	game.sim.state.base_fuel=50.0
 	game.sim.state.fuel=30.0
@@ -378,7 +380,7 @@ func test_demolition_and_persistence()->void:
 	var saved: bool=game._save(false)
 	game.verification=true
 	check(saved and FileAccess.file_exists(test_save),"main writes isolated save with both facilities")
-	game._new_game()
+	LegacyFixture.start_game(game)
 	await settle()
 	check(game.sim.state.facilities.is_empty() and visual_for("fuel_rack")==null,"new game clears facility state and entity")
 	game._load()

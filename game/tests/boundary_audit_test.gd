@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Diagnostic reproductions, or fixed-behavior regressions with --expect-fixed.
 ## Production main is frozen between explicit UI callbacks; fixtures teleport actors.
 
@@ -81,7 +83,7 @@ func panel_text() -> String:
 	return text
 
 func fresh() -> void:
-	game._new_game()
+	LegacyFixture.start_game(game)
 	game.window_focused = true
 	game.fallback_keys.clear()
 	game.player.position = Vector3(-3,0.35,18)
@@ -189,7 +191,7 @@ func _pending_facility_shortcut() -> void:
 	completed.append("shortcut")
 
 func _invalid_next_building_id() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	sim.state.next_building_id = 0
 	var path := fixture_prefix+"bad_counter.json"
 	fixture_paths.append(path)
@@ -200,7 +202,7 @@ func _invalid_next_building_id() -> void:
 	file.store_string(JSON.stringify({"schema_version":1,"state":sim.state}))
 	file.close()
 	var before_hash := file_hash(path)
-	var restored = Simulation.new()
+	var restored = LegacyFixture.new_sim()
 	var accepted: bool = restored.load_game(path)
 	var built: Dictionary = restored.build_piece("floor",Vector2i(12,0)) if accepted else {}
 	var saved: bool = restored.save_game(path) if built.get("ok",false) else false
@@ -208,7 +210,7 @@ func _invalid_next_building_id() -> void:
 		check(not accepted, "empty malformed zero building counter is rejected at load")
 	issues.append({"id":"zero_build_counter_loads_then_breaks_save","severity":"P2","reproduced":accepted and built.get("ok",false) and built.get("id",-1)==0 and not saved,"trigger":"Load schema1 data with no buildings and next_building_id=0, then place a floor and save.","expected":"Malformed next_building_id is rejected before replacing live state.","observed":{"load_accepted":accepted,"build_result":built,"save_succeeded":saved,"new_id":built.get("id",-1)},"minimal_fix":"Validate next_building_id as integer >=1 rather than sharing the nonnegative inventory-counter bound."})
 	check(file_hash(path)==before_hash,"failed subsequent save does not overwrite fixture source")
-	var valid = Simulation.new()
+	var valid = LegacyFixture.new_sim()
 	check(valid.build_piece("floor",Vector2i(12,0)).id==1 and valid._valid_state(valid.state),"normal initial counter produces a valid saveable building")
 	completed.append("counter")
 

@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## RefCounted contract tests. Real work timers/cancellation belong to main's integration tests.
 
 const Simulation = preload("res://scripts/simulation.gd")
@@ -58,7 +60,7 @@ func legacy_state(sim) -> Dictionary:
 	return copy
 
 func _test_preparation() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	for id in ["A", "B", "C"]:
 		check(sim.state.sites[id].prepared == false and not sim.site_prepared(id), "new site is not prepared: " + id)
 		var before: Dictionary = snapshot(sim)
@@ -83,7 +85,7 @@ func _test_preparation() -> void:
 	check(not sim.collect("A", "unique").ok and snapshot(sim) == loaded, "taken device cannot load twice")
 
 func _test_capacity() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	check(sim.prepare_site("C").ok, "manual machine preparation needs no vehicle upgrade")
 	for spec in [["S",18], ["M",5], ["E",4]]:
 		check(sim.collect("C", spec[0], spec[1]).ok, "capacity setup material " + spec[0])
@@ -93,7 +95,7 @@ func _test_capacity() -> void:
 	check(sim.unload().ok and sim.collect("C", "unique").ok, "prepared machine remains loadable after unloading excess")
 	near(sim.cargo_weight(), 93.0, "manual machine includes reserved expedition pack")
 	near(sim.state.elapsed, 0.0, "settlement never advances scene loading timer")
-	var exact = Simulation.new()
+	var exact = LegacyFixture.new_sim()
 	check(exact.prepare_site("C").ok, "prepare exact-capacity machine")
 	for spec in [["S",18], ["M",5], ["E",3]]:
 		check(exact.collect("C", spec[0], spec[1]).ok, "exact-capacity material " + spec[0])
@@ -104,7 +106,7 @@ func _test_capacity() -> void:
 		near(exact.state.sites.C.remaining[resource], leftovers[resource], "uncollected cargo remains at C: " + resource)
 
 func _test_receipt() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	check(sim.prepare_site("A").ok and sim.collect("A", "unique").ok, "receipt unique setup")
 	for spec in [["S",3], ["M",2], ["E",1], ["P",2], ["F",9]]:
 		check(sim.collect("A", spec[0], spec[1]).ok, "receipt resource setup " + spec[0])
@@ -131,7 +133,7 @@ func _test_receipt() -> void:
 	check(snapshot(sim) == after, "repeat unload does not duplicate rewards")
 
 func _test_persistence() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	var legacy_fresh := fixture_path("legacy_fresh")
 	write_state(legacy_fresh, legacy_state(sim))
 	var disk_before := FileAccess.get_file_as_string(legacy_fresh)
@@ -142,7 +144,7 @@ func _test_persistence() -> void:
 	check(sim.prepare_site("A").ok, "prepare before roundtrip")
 	var prepared_path := fixture_path("prepared")
 	check(sim.save_game(prepared_path), "prepared state saves")
-	var restored = Simulation.new()
+	var restored = LegacyFixture.new_sim()
 	check(restored.load_game(prepared_path) and restored.site_prepared("A"), "prepared state survives reload before loading")
 	check(not restored.state.sites.A.unique_taken, "prepared save does not manufacture loaded cargo")
 	check(restored.collect("A", "unique").ok, "prepared save allows loading")
@@ -184,7 +186,7 @@ func _test_persistence() -> void:
 	check(FileAccess.get_file_as_string(valid_path) == valid_bytes, "invalid preparation cannot overwrite old save")
 
 func _test_progression() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	for id in ["A", "B", "C"]:
 		for resource in Simulation.RESOURCES:
 			check(sim.collect(id, resource, int(sim.state.sites[id].remaining[resource])).ok, "site resource total unchanged: %s/%s" % [id, resource])
@@ -197,7 +199,7 @@ func _test_progression() -> void:
 	near(sim.state.base_fuel, 110.0, "complete route preserves original fuel rewards")
 	var path := fixture_path("complete")
 	check(sim.save_game(path), "complete expedition saves")
-	var restored = Simulation.new()
+	var restored = LegacyFixture.new_sim()
 	check(restored.load_game(path) and restored.state.complete, "complete expedition reloads")
 	var before: Dictionary = snapshot(restored)
 	for id in ["A", "B", "C"]:
@@ -206,14 +208,14 @@ func _test_progression() -> void:
 
 func _test_objectives() -> void:
 	for spec in [["A","G1"],["B","G2"]]:
-		var sim = Simulation.new()
+		var sim = LegacyFixture.new_sim()
 		check(sim.prepare_site(spec[0]).ok and sim.collect(spec[0], "unique").ok, "objective uses genuinely collected device: " + spec[0])
 		var carried: String = sim.get_objective()
 		check(carried.contains("卸货") and carried.contains(spec[1]) and not carried.contains("前往"), "carried equipment guides home instead of repeating expedition: " + spec[0])
 		check(sim.unload().ok, "objective shipment returns to storage: " + spec[0])
 		var stored: String = sim.get_objective()
 		check(stored.contains("工作台") and stored.contains(spec[1]) and not stored.contains("卸货") and not stored.contains("前往"), "stored equipment guides installation instead of recollection: " + spec[0])
-	var mixed = Simulation.new()
+	var mixed = LegacyFixture.new_sim()
 	for site in ["A","B","C"]:
 		check(mixed.prepare_site(site).ok and mixed.collect(site, "unique").ok, "mixed-device objective setup: " + site)
 	check(mixed.get_objective().contains("机床") and mixed.get_objective().contains("卸货"), "carried machine keeps priority over other carried devices")

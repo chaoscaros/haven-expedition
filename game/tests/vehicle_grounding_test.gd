@@ -1,4 +1,6 @@
 extends "res://tests/vehicle_grounding_probe.gd"
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Independent acceptance: actual imported wheel vertices, physics rays, and
 ## rendered road triangles. Does not call world.road_surface_height for expectations.
 var checks:=0
@@ -28,7 +30,7 @@ func _run()->void:
 	Engine.max_fps=0
 	check(game.has_method("_update_vehicle_grounding") and game.world.has_method("road_surface_height"),"production grounding dependencies exist")
 	if not failures.is_empty():_finish_test();return
-	game._new_game()
+	LegacyFixture.start_game(game)
 	game.window_focused=true
 	visual=game.car_visual
 	var shape:CollisionShape3D=game.truck.get_child(0)

@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Real inventory model/actions with isolated state; no OS input or player save.
 var game
 var checks:=0
@@ -22,7 +24,7 @@ func _run()->void:
 	while not game.ready_world:await process_frame
 	game.set_process(false)
 	game.set_physics_process(false)
-	game._new_game()
+	LegacyFixture.start_game(game)
 	game.player.position=game.truck.position+Vector3(2,0,0)
 	var before:Dictionary=game.sim.state.duplicate(true)
 	var model:Dictionary=game._inventory_model()
@@ -76,7 +78,7 @@ func _run()->void:
 	game.sim.state.repair_kits=0
 	model=game._inventory_model()
 	check(not item(model,"food").actions[0].enabled and not item(model,"repair_kit").actions[0].enabled,"empty consumables remain explained and disabled")
-	game._new_game()
+	LegacyFixture.start_game(game)
 	game.sim.state.cargo.S=115
 	game.player.position=game.salvage_points.A_parts.position+Vector3(0,0.15,2.1)
 	game.truck.position=game.world.locations.A+Vector3(0,0.4,10)

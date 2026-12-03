@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 
 const Simulation = preload("res://scripts/simulation.gd")
 var checks := 0
@@ -39,7 +41,7 @@ func return_to_base(sim) -> void:
 	check(sim.unload().ok, "unload at base")
 
 func _test_recommended_route() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	check(sim.state.materials == {"S":6,"M":1,"E":1,"P":4}, "starting materials match design")
 	near(sim.state.fuel + sim.state.base_fuel, 100, "starting fuel conservation")
 	near(sim.cargo_weight(), 3, "expedition pack counts toward load")
@@ -82,7 +84,7 @@ func _test_recommended_route() -> void:
 	check(sim.state.stored_unique.is_empty() and sim.state.cargo_unique.is_empty(), "installed unique parts consumed exactly once")
 
 func _test_alternative_and_capacity() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	check(sim.prepare_site("C").ok, "prepare manual machine loading")
 	check(sim.collect("C", "unique").ok, "manual machine loading requires no G2")
 	near(sim.state.elapsed, 0, "collection settlement does not double advance loading time")
@@ -110,7 +112,7 @@ func _test_alternative_and_capacity() -> void:
 	check(not sim.collect("C", "bogus").ok, "unknown resource rejected")
 
 func _test_fuel_and_weather() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	var baseline_total := 100.0
 	var outgoing := [60.0,60.0,65.0]
 	var drive_minutes := [3.0,4.0,5.0]
@@ -127,7 +129,7 @@ func _test_fuel_and_weather() -> void:
 	near(sim.state.fuel, 25, "standard route final tank")
 	near(sim.state.base_fuel, 59, "standard route final base fuel")
 	near(sim.state.fuel + sim.state.base_fuel, baseline_total + 70 - 86, "standard fuel mass balance")
-	var improved = Simulation.new()
+	var improved = LegacyFixture.new_sim()
 	improved.state.upgrades.G3 = true
 	improved.tick(300, {"driving":true,"drive_rate":6.0,"heated":true})
 	near(improved.state.fuel, 34.5, "G3 driving multiplier is 0.85")
@@ -137,7 +139,7 @@ func _test_fuel_and_weather() -> void:
 	near(improved.state.fuel, 23.5, "parked heater costs one fuel per minute")
 	improved.tick(60, {})
 	near(improved.state.fuel, 23.5, "unheated idling costs zero fuel")
-	var stranded = Simulation.new()
+	var stranded = LegacyFixture.new_sim()
 	stranded.state.fuel = 0.0
 	stranded.state.base_fuel = 0.0
 	stranded.tick(60, {"driving":true,"heated":true,"severe":true})
@@ -160,7 +162,7 @@ func _test_fuel_and_weather() -> void:
 	stranded.state.base_fuel = 100.0
 	stranded.refuel(100)
 	near(stranded.state.fuel, 80, "tank capacity strictly capped")
-	var frozen = Simulation.new()
+	var frozen = LegacyFixture.new_sim()
 	frozen.tick(480, {"severe":true})
 	near(frozen.state.stats.warmth, 20, "severe cold warning window matches design")
 	near(frozen.state.stats.health, 100, "cold does not damage until warmth reaches zero")
@@ -173,7 +175,7 @@ func _test_fuel_and_weather() -> void:
 	near(frozen.state.elapsed, elapsed, "invalid/paused time cannot advance simulation")
 
 func _test_building_and_repair() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	var original: Dictionary = sim.state.materials.duplicate()
 	var built: Dictionary = sim.build_piece("floor", Vector2i(2, -1), 4)
 	check(built.ok, "free grid floor builds")
@@ -197,7 +199,7 @@ func _test_building_and_repair() -> void:
 	var healthy_materials: Dictionary = sim.state.materials.duplicate()
 	sim.repair_all()
 	check(sim.state.materials == healthy_materials, "healthy construction incurs no repair fee")
-	var vehicle = Simulation.new()
+	var vehicle = LegacyFixture.new_sim()
 	vehicle.state.vehicle.mobility = 10.0
 	check(vehicle.emergency_repair().ok, "emergency repair available without workshop")
 	near(vehicle.state.vehicle.mobility, 40, "severe vehicle failure restored to 40")
@@ -216,7 +218,7 @@ func _test_building_and_repair() -> void:
 	near(vehicle.state.vehicle.mobility, 90, "explicit collision damages vehicle")
 
 func _test_recovery_and_survival() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	check(not sim.recovery_run().ok, "base button alone cannot grant recovery rewards")
 	var elapsed: float = sim.state.elapsed
 	sim.state.recovery_pending = true
@@ -243,7 +245,7 @@ func _write_text(path: String, contents: String) -> void:
 	file.close()
 
 func _test_base_heater() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	sim.state.heater_minutes = 0.0
 	sim.state.stats.warmth = 10.0
 	sim.state.stats.health = 70.0
@@ -305,21 +307,21 @@ func _test_base_heater() -> void:
 	near(sim.state.elapsed, prior_elapsed, "invalid rest does not consume time")
 	near(sim.state.stats.health, prior_health, "invalid rest does not alter health")
 	check(sim.state.materials.P == 2, "invalid heater refill does not consume materials")
-	var configured = Simulation.new()
+	var configured = LegacyFixture.new_sim()
 	configured.state.heater_minutes = 0.0
 	configured.balance.base_heating.refill_minutes = 15
 	check(configured.refuel_heater().ok, "heater reads refill configuration")
 	near(configured.state.heater_minutes, 15, "heater amount comes from balance configuration")
 
 func _test_settings_validation() -> void:
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	sim.state.session = {"player":[0,1,0],"truck":[5,1,7],"truck_yaw":0.0,"yaw":0.0,"pitch":0.0,"driving":false,"deployed":false}
 	check(sim._valid_state(sim.state), "legacy session without settings remains valid")
 	sim.state.session.settings = {"sensitivity":0.65,"vsync":false,"antialiasing":true}
 	check(sim._valid_state(sim.state), "current scene settings pass validation")
 	var path := "user://tests/settings_save.json"
 	check(sim.save_game(path), "settings save succeeds")
-	var restored = Simulation.new()
+	var restored = LegacyFixture.new_sim()
 	check(restored.load_game(path), "settings save reloads")
 	near(restored.state.session.settings.sensitivity, 0.65, "sensitivity roundtrips exactly")
 	check(restored.state.session.settings.vsync == false and restored.state.session.settings.antialiasing == true, "boolean rendering preferences roundtrip")
@@ -350,13 +352,13 @@ func _test_settings_validation() -> void:
 
 func _test_persistence() -> void:
 	var path := "user://tests/simulation_save.json"
-	var sim = Simulation.new()
+	var sim = LegacyFixture.new_sim()
 	check(sim.prepare_site("A").ok, "save prepared unique setup")
 	check(sim.collect("A", "unique").ok, "save unique cargo setup")
 	check(sim.collect("A", "S", 5).ok, "save partial resource collection setup")
 	check(sim.collect("A", "M", 1).ok, "save upgrade material setup")
 	check(sim.save_game(path), "initial verified save succeeds")
-	var restored = Simulation.new()
+	var restored = LegacyFixture.new_sim()
 	check(restored.load_game(path), "saved simulation loads")
 	check(restored.state.sites.A.remaining.S == 9, "load preserves uncollected remaining material")
 	check(restored.state.cargo.S == 5 and restored.state.cargo_unique.has("winch_drum"), "load preserves carried cargo")
@@ -364,12 +366,12 @@ func _test_persistence() -> void:
 	return_to_base(restored)
 	check(restored.craft("G1").ok, "loaded unique part can install upgrade")
 	check(restored.save_game(path), "second save writes backup")
-	var roundtrip = Simulation.new()
+	var roundtrip = LegacyFixture.new_sim()
 	check(roundtrip.load_game(path), "upgraded save reloads")
 	check(roundtrip.state.upgrades.G1, "installed upgrade persists")
 	check(not roundtrip.collect("A", "unique").ok and not roundtrip.craft("G1").ok, "installed upgrade cannot mint duplicate rewards after load")
 	_write_text(path, "{broken")
-	var backup = Simulation.new()
+	var backup = LegacyFixture.new_sim()
 	check(backup.load_game(path), "corrupt primary falls back to valid backup")
 	check(backup.state.cargo_unique.has("winch_drum"), "backup retains previous valid ownership")
 	check(backup.state.last_message.contains("备份"), "backup recovery explicitly disclosed")
@@ -397,7 +399,7 @@ func _test_persistence() -> void:
 	_write_text(path + ".interrupted.swap", saved_before)
 	check(restored.load_game(path + ".interrupted"), "interrupted rename loads preserved rollback file")
 	check(restored.save_game(path + ".interrupted"), "subsequent save safely restores interrupted transaction first")
-	var resumed = Simulation.new()
+	var resumed = LegacyFixture.new_sim()
 	check(resumed.load_game(path + ".interrupted"), "recovered transaction yields valid primary save")
 	for suffix in [".interrupted", ".interrupted.bak", ".interrupted.swap", ".interrupted.tmp"]:
 		if FileAccess.file_exists(path + suffix):

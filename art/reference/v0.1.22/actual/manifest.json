@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-02",
+  "kind": "unaltered_native_captures",
+  "target_iteration": "0.1.22",
+  "version_note": "前四张在版本号从0.1.21改为0.1.22前采集，使用最终r5资产、EF8F落地修复与HUD r3；导出首页为正式0.1.22。原生画面未调色、补帧或AI修改。",
+  "images": [
+    {
+      "file": "art/reference/v0.1.22/actual/hud-interior-1080.png",
+      "source": "evidence/private-render-a22-hud-1080-v0122-r3/hud-1920x1080-dark-interior.png",
+      "sha256": "899b8a873f44d48d00f5f204b559eaa9a5ac3bcdbeaf7ac39424439d0ae60571",
+      "scope": "生产HUD/室内机位，风雪状态，1920×1080"
+    },
+    {
+      "file": "art/reference/v0.1.22/actual/player-walk.png",
+      "source": "evidence/private-render-a22-motion-walk-final-c-v0122-r2/frames/frame-00130.png",
+      "sha256": "10c714192402702a0511b8671d097236c0333b3ed164e8c092d309ff574199d9",
+      "scope": "连续原生走跑第130帧，外置人物观察镜头，非新增第三人称玩法"
+    },
+    {
+      "file": "art/reference/v0.1.22/actual/driver-steering.png",
+      "source": "evidence/private-render-a22-motion-drive-final-c-v0122-r3/frames/frame-00110.png",
+      "sha256": "0aec37c66906e22954a0eb7220ebd1b6cbd4812af64d72a98a159bf4adb5fb2c",
+      "scope": "连续原生驾驶第110帧，外置车前观察镜头"
+    },
+    {
+      "file": "art/reference/v0.1.22/actual/first-person-down.png",
+      "source": "evidence/private-render-a22-motion-look-final-c-v0122-r2/frames/frame-00072.png",
+      "sha256": "f205f50e92a4af98e8ff29dd29b0f19553d4107c400d53abeda51fddc27b77bb",
+      "scope": "连续原生低头转身第72帧，正式第一人称镜头"
+    },
+    {
+      "file": "art/reference/v0.1.22/actual/exported-title.png",
+      "source": "evidence/private-render-a22-exported-title-v0122-final/exported-title.png",
+      "sha256": "e394be65b601d68e83889508c49d587774ac86d14dd36706af5b49577591c735",
+      "scope": "0.1.22独立EXE默认主菜单，限时隔离预览"
+    }
+  ],
+  "user_visual_acceptance": "not_reviewed"
+}

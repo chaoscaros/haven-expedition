@@ -1,9 +1,13 @@
 extends CanvasLayer
 class_name ExpeditionHUD
-const SurvivalGauge = preload("res://scripts/survival_gauge.gd")
+const VitalsStrip = preload("vitals_strip.gd")
 const InventoryView = preload("res://scripts/inventory_view.gd")
 const TitleView = preload("res://scripts/title_view.gd")
 const GameplayBacking = preload("res://scripts/gameplay_hud.gd")
+const HeadingStrip = preload("res://scripts/heading_strip.gd")
+const InteractionReadout = preload("res://scripts/interaction_readout.gd")
+const HudActionButton = preload("res://scripts/hud_action_button.gd")
+const BaseServiceView = preload("res://scripts/base_service_view.gd")
 const FieldUI = preload("res://scripts/field_ui.gd")
 const ItemArt = preload("res://scripts/item_art.gd")
 
@@ -45,9 +49,8 @@ var modal_kind = ""
 var modal_close:Button
 var toast_time = 0.0
 var building_enabled = false
-var bars: Dictionary = {}
 var stat_labels: Dictionary = {}
-var vitals: HBoxContainer
+var vitals: Control
 var vehicle_panel: PanelContainer
 var fuel_meter: ProgressBar
 var world_panels: Array[Control] = []
@@ -57,6 +60,13 @@ var location_panel:PanelContainer
 var task_panel:PanelContainer
 var vehicle_heading:Label
 var vehicle_speed:Label
+var heading_strip:Control
+var task_toggle:Button
+var task_open:=false
+var task_detail:PanelContainer
+var task_full:Label
+var task_scroll:ScrollContainer
+var base_view:Control
 var _world_hud_enabled:=true
 var _vehicle_relevant:=false
 var _driving_context:=false
@@ -68,17 +78,20 @@ class MapPlot extends Control:
 	var roads: Array = []
 	var player_pos := Vector3.ZERO
 	var vehicle_pos := Vector3.ZERO
+	var vehicle_owned := true
 	var selected_target := ""
 	var winch_cleared := false
 	var route_points: Array = []
 	var planned_route := false
+	var label_rects: Array[Rect2] = []
 	var font: Font
 	var world_bounds := Rect2(-850,-1850,1800,2150)
-	const DESTINATIONS := ["base","A","B","C","recovery","cache"]
-	const LABELS := {"base":"家","A":"A 仓库","B":"B 维修站","C":"C 工业场","recovery":"回收点","cache":"遗留物资"}
+	const DESTINATIONS := ["base","opening_supply","opening_tools","opening_power","opening_fuel_line","opening_starter","opening_truck","opening_bulk","opening_trailer","A","B","C","recovery","cache"]
+	const LABELS := {"opening_supply":"补给棚","opening_tools":"工具箱","opening_power":"电源柜","opening_fuel_line":"供油备件","opening_starter":"启动油","opening_truck":"故障车","opening_bulk":"待运建材","opening_trailer":"待回收车厢","base":"家","A":"A 仓库","B":"B 维修站","C":"C 工业场","recovery":"回收点","cache":"遗留物资"}
 
 	func update_bounds() -> void:
-		var points: Array[Vector3] = [player_pos,vehicle_pos]
+		var points: Array[Vector3] = [player_pos]
+		if vehicle_owned:points.append(vehicle_pos)
 		for value in locations.values():
 			if value is Vector3: points.append(value)
 		for road in roads:
@@ -150,6 +163,7 @@ class MapPlot extends Control:
 			draw_polyline(line,Color("#e0b878"),4,true)
 		elif not planned_route and locations.get(selected_target) is Vector3:
 			draw_dashed_line(to_map(player_pos),to_map(locations[selected_target]),Color("#e0b878"),1.5,6,true)
+		label_rects.clear()
 		for key in DESTINATIONS:
 			if not locations.get(key) is Vector3: continue
 			var p := to_map(locations[key])
@@ -164,6 +178,22 @@ class MapPlot extends Control:
 			var label_pos := p+offset
 			label_pos.x=clampf(label_pos.x,4,maxf(4,size.x-font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x-4))
 			label_pos.y=clampf(label_pos.y,18,size.y-39)
+			var text_width:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
+			var label_rect:=Rect2(label_pos-Vector2(0,16),Vector2(text_width,19))
+			for attempt in range(32):
+				var overlaps:=false
+				for used:Rect2 in label_rects:
+					if used.grow(3.0).intersects(label_rect):overlaps=true;break
+				if not overlaps:break
+				var left_side:=attempt%2==0
+				label_pos=Vector2(p.x-text_width-16 if left_side else p.x+16,p.y-8+(int(attempt/2)+1)*22*(1 if attempt%4<2 else -1))
+				label_pos.x=clampf(label_pos.x,4,maxf(4,size.x-text_width-4))
+				label_pos.y=clampf(label_pos.y,18,size.y-39)
+				label_rect=Rect2(label_pos-Vector2(0,16),Vector2(text_width,19))
+			label_rects.append(label_rect)
+			if label_pos.distance_to(p)>28.0:
+				var end:=Vector2(clampf(p.x,label_rect.position.x,label_rect.end.x),label_rect.get_center().y)
+				draw_line(p,end,Color("#607578"),1.0,true)
 			draw_string(font,label_pos,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#eeeadd"))
 		if locations.get("winch") is Vector3:
 			var wp := to_map(locations.winch)
@@ -171,13 +201,13 @@ class MapPlot extends Control:
 			draw_polyline(diamond,Color("#94c5b7") if winch_cleared else Color("#e0b878"),2,true)
 			if not winch_cleared: draw_line(wp-Vector2(5,5),wp+Vector2(5,5),Color("#e0b878"),2,true)
 		var vp := to_map(vehicle_pos)
-		draw_rect(Rect2(vp-Vector2(6,6),Vector2(12,12)),Color("#8ccad2"),false,2)
+		if vehicle_owned:draw_rect(Rect2(vp-Vector2(6,6),Vector2(12,12)),Color("#8ccad2"),false,2)
 		var pp := to_map(player_pos)
 		draw_circle(pp,5,Color.WHITE)
 		draw_line(pp-Vector2(8,0),pp+Vector2(8,0),Color.WHITE,1,true)
 		draw_line(pp-Vector2(0,8),pp+Vector2(0,8),Color.WHITE,1,true)
 		draw_string(font,Vector2(12,19),"北 ↑",HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#b2c1c2"))
-		draw_string(font,Vector2(12,size.y-22),"⊙ 你   □ 工程车   金线：已知道路行程",HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#b2c1c2"))
+		draw_string(font,Vector2(12,size.y-22),("⊙ 你   □ 工程车   金线：已知道路行程" if vehicle_owned else "⊙ 你   金线：已知步行路段"),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#b2c1c2"))
 		if roads.is_empty(): draw_string(font,Vector2(12,size.y-5),"未提供道路数据",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#b2c1c2"))
 
 class RegionMap extends VBoxContainer:
@@ -198,9 +228,9 @@ class RegionMap extends VBoxContainer:
 	var confirm: Button
 	var shortcut_status: Label
 	var button_group: ButtonGroup
-	const DESTINATIONS := ["base","A","B","C","recovery","cache"]
-	const NAMES := {"base":"养护站 · 家","A":"A · 近镇仓库","B":"B · 山坡维修站","C":"C · 旧工业场","recovery":"近郊回收点","cache":"遗留物资"}
-	const SHORT_NAMES := {"base":"养护站","A":"A 仓库","B":"B 维修站","C":"C 工业场","recovery":"近郊回收","cache":"遗留物资"}
+	const DESTINATIONS := ["base","opening_supply","opening_tools","opening_power","opening_fuel_line","opening_starter","opening_truck","opening_bulk","opening_trailer","A","B","C","recovery","cache"]
+	const NAMES := {"opening_supply":"补给棚","opening_tools":"工具箱","opening_power":"电源柜","opening_fuel_line":"供油备件","opening_starter":"启动油","opening_truck":"故障车","opening_bulk":"待运建材","opening_trailer":"待回收车厢","base":"养护站 · 家","A":"A · 近镇仓库","B":"B · 山坡维修站","C":"C · 旧工业场","recovery":"近郊回收点","cache":"遗留物资"}
+	const SHORT_NAMES := {"opening_supply":"补给棚","opening_tools":"工具箱","opening_power":"电源柜","opening_fuel_line":"供油备件","opening_starter":"启动油","opening_truck":"故障车","opening_bulk":"待运建材","opening_trailer":"待回收车厢","base":"养护站","A":"A 仓库","B":"B 维修站","C":"C 工业场","recovery":"近郊回收","cache":"遗留物资"}
 
 	func _make_label(text:String,parent:Node,size_px:int=16)->Label:
 		var item := Label.new()
@@ -231,7 +261,12 @@ class RegionMap extends VBoxContainer:
 		_make_label("目的地  ·  Tab / 方向键选择",sidebar,15)
 		destination_list=VBoxContainer.new()
 		destination_list.add_theme_constant_override("separation",4)
-		sidebar.add_child(destination_list)
+		var destination_scroll:=ScrollContainer.new()
+		destination_scroll.custom_minimum_size=Vector2(285,290)
+		destination_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+		destination_scroll.follow_focus=true
+		sidebar.add_child(destination_scroll)
+		destination_scroll.add_child(destination_list)
 		shortcut_status=_make_label("",sidebar,15)
 		shortcut_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		detail=_make_label("",self,16)
@@ -276,6 +311,7 @@ class RegionMap extends VBoxContainer:
 		plot.roads=roads
 		plot.player_pos=player_pos
 		plot.vehicle_pos=vehicle_pos
+		plot.vehicle_owned=bool(trip_info.get("vehicle_owned",true))
 		plot.winch_cleared=winch_cleared
 		plot.update_bounds()
 		shortcut_status.visible=locations.has("winch")
@@ -303,6 +339,7 @@ class RegionMap extends VBoxContainer:
 		return "剩余物资："+(" · ".join(parts) if not parts.is_empty() else "已取空")
 
 	func target_status(key:String)->String:
+		if key.begins_with("opening_"):return str(site_states.get(key,{}).get("description","近郊探索点"))
 		if key in ["A","B","C"]: return "核心设备："+core_status(key)+"\n"+remaining_text(key)
 		if key=="base": return "返家整备：卸货、制作与休整"
 		if key=="recovery": return "近郊应急回收点\n"+remaining_text(key)
@@ -343,6 +380,8 @@ class RegionMap extends VBoxContainer:
 		var trip:Dictionary=trip_info[key]
 		var route:Dictionary=trip.route
 		var estimate:Dictionary=trip.estimate
+		if trip_info.get("walking",false):
+			return "%s · 从人物出发：已知道路 %dm\n步行约 %.1f 分钟（按4.6m/s，不含搜集和停留）；注意路边避风棚。"%[NAMES[key],roundi(float(route.get("road_distance_m",0.0))),float(route.get("road_distance_m",0.0))/4.6/60.0]
 		var title="%s · 从工程车出发：已知道路 %dm"%[NAMES[key],roundi(route.get("road_distance_m",0.0))]
 		if not estimate.get("fuel_estimate_available",false):
 			var reason="离路接近段 %dm 未探明"%roundi(route.get("unknown_access_distance_m",0.0)) if route.get("road_reachable",false) else "两端道路未连通"
@@ -386,94 +425,129 @@ func setup() -> void:
 	gameplay_backing.name="GameplaySoftBacking"
 	root.add_child(gameplay_backing)
 	gameplay_backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var top=hud_plate(Vector2(46,24),Vector2(350,80))
+	var top=hud_plate(Vector2(30,26),Vector2(350,57))
 	location_panel=top
 	var topbox=vbox(top)
-	topbox.add_theme_constant_override("separation",10)
-	compass=label("养护站",26,topbox)
-	status=label("晴冷  −6°C  ·  风 3m/s",16,topbox,SOFT)
+	topbox.add_theme_constant_override("separation",5)
+	compass=label("养护站",22,topbox)
+	status=label("晴冷  −6°C  ·  风 3m/s",18,topbox,SOFT)
 	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	navigation=label("",17,root,Color("#d7dfe7"))
-	place(navigation,Control.PRESET_CENTER_TOP,Vector2(-195,32),Vector2(390,48))
+	heading_strip=HeadingStrip.new()
+	heading_strip.name="CameraHeading"
+	root.add_child(heading_strip)
+	place(heading_strip,Control.PRESET_CENTER_TOP,Vector2(-180,21),Vector2(360,47))
+	navigation=label("",18,root,Color("#d7dfe7"))
+	place(navigation,Control.PRESET_CENTER_TOP,Vector2(-195,75),Vector2(390,26))
 	navigation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	var release_pointer=Button.new()
+	var release_pointer=HudActionButton.new()
+	release_pointer.shortcut_hint="F8"
 	release_button=release_pointer
 	release_pointer.text="F8  暂停 / 释放鼠标"
-	release_pointer.add_theme_font_size_override("font_size",16)
+	release_pointer.add_theme_font_size_override("font_size",18)
 	release_pointer.custom_minimum_size=Vector2(216,44)
 	release_pointer.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
-	for state in ["normal","hover","pressed"]:
-		var compact_style=FieldUI.button_style(state,true)
-		if state=="normal":compact_style.bg_color=Color(0.07,0.085,0.11,0.78)
-		release_pointer.add_theme_stylebox_override(state,compact_style)
 	root.add_child(release_pointer)
-	place(release_pointer,Control.PRESET_BOTTOM_RIGHT,Vector2(-248,-62),Vector2(216,44))
+	place(release_pointer,Control.PRESET_BOTTOM_RIGHT,Vector2(-248,-58),Vector2(216,44))
 	release_pointer.pressed.connect(func():action.emit("mouse_release",null))
-	preview_status=label("",16,root,Color("#d9ad74"))
-	place(preview_status,Control.PRESET_TOP_LEFT,Vector2(46,116),Vector2(520,26))
+	preview_status=label("",18,root,Color("#d9ad74"))
+	place(preview_status,Control.PRESET_CENTER_BOTTOM,Vector2(-270,-74),Vector2(540,26))
 	preview_status.hide()
 	navigation.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	var objective_panel=hud_plate(Vector2(-344,28),Vector2(310,122))
+	var objective_panel=hud_plate(Vector2(-332,26),Vector2(300,110))
 	task_panel=objective_panel
-	place(objective_panel,Control.PRESET_TOP_RIGHT,Vector2(-344,28),Vector2(310,122))
+	place(objective_panel,Control.PRESET_TOP_RIGHT,Vector2(-332,26),Vector2(300,110))
 	var obox=vbox(objective_panel)
-	obox.add_theme_constant_override("separation",12)
-	label("远征目标",16,obox,GOLD)
-	objective=label("准备第一次探索",20,obox)
+	obox.add_theme_constant_override("separation",7)
+	task_toggle=HudActionButton.new()
+	task_toggle.set("shortcut_hint","J")
+	task_toggle.set("caption_color",Color("#dab881"))
+	task_toggle.name="TaskDisclosure"
+	task_toggle.text="当前目标   J  详情"
+	task_toggle.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	task_toggle.add_theme_font_size_override("font_size",18)
+	task_toggle.custom_minimum_size.y=38
+	task_toggle.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	obox.add_child(task_toggle)
+	task_toggle.pressed.connect(toggle_task_details)
+	objective=label("准备第一次探索",18,obox)
 	objective.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	vitals=HBoxContainer.new()
+	objective.max_lines_visible=2
+	objective.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	task_detail=PanelContainer.new()
+	task_detail.name="FullObjective"
+	root.add_child(task_detail)
+	place(task_detail,Control.PRESET_TOP_RIGHT,Vector2(-332,149),Vector2(300,86))
+	var detail_style:=StyleBoxFlat.new()
+	detail_style.bg_color=Color(0.035,0.055,0.063,0.96)
+	detail_style.set_corner_radius_all(3)
+	detail_style.border_color=Color(0.65,0.74,0.72,0.32)
+	detail_style.border_width_top=1
+	detail_style.set_content_margin_all(16)
+	task_detail.add_theme_stylebox_override("panel",detail_style)
+	task_scroll=ScrollContainer.new()
+	task_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	task_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	task_detail.add_child(task_scroll)
+	task_full=label(objective.text,18,task_scroll)
+	task_full.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	task_full.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	task_full.minimum_size_changed.connect(_queue_task_detail_fit)
+	task_scroll.resized.connect(_queue_task_detail_fit)
+	task_detail.hide()
+	vitals=VitalsStrip.new()
 	vitals.name="SurvivalVitals"
-	vitals.add_theme_constant_override("separation",12)
-	vitals.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	root.add_child(vitals)
-	place(vitals,Control.PRESET_BOTTOM_LEFT,Vector2(40,-145),Vector2(508,88))
-	for item in [["health","生命"],["warmth","体温"],["food","食物"],["water","饮水"],["energy","体力"]]:
-		var gauge=SurvivalGauge.new()
-		vitals.add_child(gauge)
-		gauge.configure(item[0],item[1],font)
-		bars[item[0]]=gauge
-	hint=label("WASD 移动  ·  鼠标观察  ·  E 交互  ·  M 地图",16,root,SOFT)
-	place(hint,Control.PRESET_BOTTOM_LEFT,Vector2(40,-33),Vector2(760,26))
+	vitals.setup(font)
+	place(vitals,Control.PRESET_BOTTOM_LEFT,Vector2(30,-220),Vector2(376,152))
+	hint=InteractionReadout.new()
+	hint.set("compact_controls",true)
+	hint.set("align_left",true)
+	hint.text="WASD 移动 · B 建造 · 移动鼠标观察"
+	root.add_child(hint)
+	place(hint,Control.PRESET_BOTTOM_LEFT,Vector2(30,-42),Vector2(760,28))
 	vehicle_panel=hud_plate(Vector2(-304,-198),Vector2(272,116))
 	place(vehicle_panel,Control.PRESET_BOTTOM_RIGHT,Vector2(-304,-198),Vector2(272,116))
 	var infobox=vbox(vehicle_panel)
 	infobox.add_theme_constant_override("separation",5)
 	var vehicle_title=HBoxContainer.new()
 	infobox.add_child(vehicle_title)
-	vehicle_heading=label("工程车",16,vehicle_title,GOLD)
+	vehicle_heading=label("工程车",18,vehicle_title,GOLD)
 	vehicle_heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	vehicle_speed=label("",24,vehicle_title)
+	vehicle_speed=label("",28,vehicle_title)
 	var fuel_label=label("燃料   60.0 / 80",18,infobox)
 	stat_labels["vehicle"]=fuel_label
 	fuel_meter=ProgressBar.new()
-	fuel_meter.custom_minimum_size=Vector2(264,4)
+	fuel_meter.custom_minimum_size=Vector2(264,3)
 	fuel_meter.max_value=80
 	fuel_meter.show_percentage=false
 	fuel_meter.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var fuel_bg=StyleBoxFlat.new()
 	fuel_bg.bg_color=Color(0.72,0.72,0.64,0.18)
 	var fuel_fill=StyleBoxFlat.new()
-	fuel_fill.bg_color=Color("#c9c3ad")
+	fuel_fill.bg_color=VitalsStrip.SAGE
 	fuel_meter.add_theme_stylebox_override("background",fuel_bg)
 	fuel_meter.add_theme_stylebox_override("fill",fuel_fill)
 	infobox.add_child(fuel_meter)
-	stat_labels["cargo"]=label("货舱   3.0 / 120 kg",16,infobox,SOFT)
+	stat_labels["cargo"]=label("货舱   3.0 / 120 kg",18,infobox,SOFT)
 	vehicle_panel.hide()
-	forecast_panel=hud_plate(Vector2(40,-213),Vector2(650,50))
-	place(forecast_panel,Control.PRESET_BOTTOM_LEFT,Vector2(40,-213),Vector2(650,50))
+	forecast_panel=hud_plate(Vector2(30,124),Vector2(460,52))
+	place(forecast_panel,Control.PRESET_TOP_LEFT,Vector2(30,124),Vector2(460,52))
+	location_panel.resized.connect(func():forecast_panel.position.y=location_panel.position.y+location_panel.size.y+14)
 	forecast_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	forecast_label=label("",16,forecast_panel,SOFT)
+	forecast_label=label("",18,forecast_panel,SOFT)
 	forecast_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	forecast_panel.hide()
-	world_panels=[top,objective_panel,vitals,hint,navigation]
+	world_panels=[top,objective_panel,vitals,hint,navigation,heading_strip]
 	message=label("",20,root,INK)
-	place(message,Control.PRESET_CENTER_TOP,Vector2(-350,166),Vector2(700,58))
+	# A transient notification has its own band below navigation. The lower
+	# center is reserved for interaction keys and work progress in both modes.
+	place(message,Control.PRESET_CENTER_TOP,Vector2(-300,196),Vector2(600,70))
 	message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	prompt=FieldUI.InteractionPrompt.new()
+	prompt=InteractionReadout.new()
 	root.add_child(prompt)
 	prompt.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	place(prompt,Control.PRESET_CENTER,Vector2(-340,75),Vector2(680,74))
+	place(prompt,Control.PRESET_CENTER,Vector2(-290,94),Vector2(580,80))
 	prompt.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	crosshair=label("·",30,root)
 	place(crosshair,Control.PRESET_CENTER,Vector2(-6,-22),Vector2(18,34))
@@ -494,7 +568,7 @@ func setup() -> void:
 	place(progress_label,Control.PRESET_CENTER,Vector2(-240,151),Vector2(480,32))
 	progress_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	debug_text=label("",15,root,SOFT)
-	debug_text.position=Vector2(30,124)
+	debug_text.position=Vector2(30,208)
 	debug_text.hide()
 	inventory_dimmer=ColorRect.new()
 	inventory_dimmer.name="InventoryBackdrop"
@@ -526,6 +600,7 @@ func setup() -> void:
 	column.add_child(scroll)
 	modal_rows=VBoxContainer.new()
 	modal_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	modal_rows.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	modal_rows.add_theme_constant_override("separation",9)
 	scroll.add_child(modal_rows)
 	# Action feedback lives inside the menu, after the scrolling content.
@@ -570,33 +645,73 @@ func setup() -> void:
 	var heading_font:=font.duplicate() as SystemFont
 	heading_font.font_weight=600
 	compass.add_theme_font_override("font",heading_font)
-	objective.add_theme_font_override("font",heading_font)
-	for readout:Label in [compass,status,objective,navigation,hint,message,forecast_label,vehicle_heading,vehicle_speed,stat_labels.vehicle,stat_labels.cargo,preview_status]:
+	vehicle_speed.add_theme_font_override("font",heading_font)
+	for readout:Label in [compass,status,objective,navigation,message,forecast_label,vehicle_heading,vehicle_speed,stat_labels.vehicle,stat_labels.cargo,preview_status]:
 		readout.add_theme_constant_override("outline_size",0)
 		readout.add_theme_color_override("font_shadow_color",Color(0.015,0.025,0.02,0.62))
 		readout.add_theme_constant_override("shadow_offset_x",1)
 		readout.add_theme_constant_override("shadow_offset_y",1)
 		readout.add_theme_constant_override("shadow_outline_size",0)
-	gameplay_backing.configure([[location_panel],[task_panel],[vitals,forecast_panel,hint],[vehicle_panel,release_button]],task_panel)
+	# Shared tight glyph edges keep both navigation and driving instruments
+	# readable against the bright sky/ground without extra opaque windows.
+	for readout:Label in [compass,status,objective,navigation,forecast_label,message,vehicle_heading,vehicle_speed,stat_labels.vehicle,stat_labels.cargo]:
+		readout.add_theme_constant_override("outline_size",2)
+		readout.add_theme_color_override("font_outline_color",Color(0.015,0.025,0.035,0.96))
+		readout.add_theme_constant_override("shadow_offset_x",0)
+		readout.add_theme_constant_override("shadow_offset_y",0)
+	gameplay_backing.configure([[location_panel,forecast_panel,heading_strip],[task_panel],[vitals,hint],[vehicle_panel,release_button]],task_panel)
 	root.resized.connect(func():gameplay_backing.queue_redraw.call_deferred())
 
 func set_world_context(driving:bool,vehicle_distance:float,at_base:bool,speed_kmh:float)->void:
+	if driving!=_driving_context:
+		# Driving controls remain available, below the vehicle instead of across it.
+		place(prompt,Control.PRESET_CENTER_BOTTOM,Vector2(-290,-172),Vector2(580,80)) if driving else place(prompt,Control.PRESET_CENTER,Vector2(-290,94),Vector2(580,80))
 	_driving_context=driving
 	_at_base_context=at_base
-	if driving:
-		_vehicle_relevant=true
-	elif is_finite(vehicle_distance):
-		if vehicle_distance<=10.0:_vehicle_relevant=true
-		elif vehicle_distance>=12.0:_vehicle_relevant=false
+	_vehicle_relevant=driving
 	vehicle_speed.visible=driving
 	vehicle_speed.text="%d km/h"%roundi(absf(speed_kmh)) if driving and is_finite(speed_kmh) else ""
 	vehicle_panel.visible=_world_hud_enabled and _vehicle_relevant
+
+func set_bearing(camera_yaw:float,target_relative:float,show_target:bool)->void:
+	heading_strip.set_bearing(camera_yaw,target_relative,show_target)
+
+func set_objective(text:String)->void:
+	if objective.text!=text:objective.text=text
+	if task_full.text!=text:
+		task_full.text=text
+		_queue_task_detail_fit()
+
+func _queue_task_detail_fit()->void:
+	_fit_task_detail.call_deferred()
+
+func _fit_task_detail()->void:
+	if not is_instance_valid(task_full) or not is_instance_valid(task_detail):return
+	var padding:float=task_detail.get_theme_stylebox("panel").get_minimum_size().y
+	var fitted:float=clampf(task_full.get_minimum_size().y+padding,60.0,246.0)
+	if not is_equal_approx(task_detail.size.y,fitted):task_detail.size.y=fitted
+
+func toggle_task_details()->void:
+	if not _world_hud_enabled or modal.visible or building_enabled:return
+	task_open=not task_open
+	task_detail.visible=task_open
+	if task_open:_queue_task_detail_fit()
+	task_toggle.text="当前目标   J  收起" if task_open else "当前目标   J  详情"
+	action.emit("hud_disclosure",null)
+
+func toggle_vitals_details()->void:
+	if not _world_hud_enabled or modal.visible or building_enabled:return
+	vitals.toggle_details()
 
 func world_context_snapshot()->Dictionary:
 	return {"driving":_driving_context,"at_base":_at_base_context,"vehicle_relevant":_vehicle_relevant,"vehicle_visible":vehicle_panel.is_visible_in_tree(),"speed":vehicle_speed.text}
 
 func blocks_world_pointer(viewport_position:Vector2)->bool:
 	# Test this event's position, not GUI hover state from the preceding event.
+	for control in [task_toggle,vitals.details_button]:
+		if control.is_visible_in_tree():
+			var point:Vector2=control.get_global_transform_with_canvas().affine_inverse()*viewport_position
+			if Rect2(Vector2.ZERO,control.size).has_point(point):return true
 	for child in root.get_children():
 		if child is Control and child.is_visible_in_tree() and child.mouse_filter!=Control.MOUSE_FILTER_IGNORE:
 			var local_position=child.get_global_transform_with_canvas().affine_inverse()*viewport_position
@@ -608,7 +723,7 @@ func set_preview_seconds(seconds:int)->void:
 	preview_status.show()
 	_style_preview_for_title(modal_kind=="title" and title_view.visible,modal.visible)
 	debug_text.add_theme_font_size_override("font_size",13)
-	debug_text.position=Vector2(32,132)
+	debug_text.position=Vector2(30,208)
 
 func style(color:Color,radius:int=0,border:int=0,border_color:Color=Color.TRANSPARENT)->StyleBoxFlat:
 	var s=StyleBoxFlat.new()
@@ -645,11 +760,16 @@ func hud_plate(pos:Vector2,dimensions:Vector2)->PanelContainer:
 
 func _set_world_hud_visible(enabled:bool)->void:
 	_world_hud_enabled=enabled
+	if not enabled:
+		vitals.collapse_details()
+		task_open=false
+		task_detail.hide()
+		task_toggle.text="当前目标   J  详情"
 	for control in world_panels:control.visible=enabled
 	vehicle_panel.visible=enabled and _vehicle_relevant
 
 func _process(delta:float)->void:
-	for gauge in bars.values():gauge.advance(delta,modal.visible or building_enabled)
+	if vitals:vitals.advance(delta,modal.visible or building_enabled)
 
 func vbox(parent:Node)->VBoxContainer:
 	var v=VBoxContainer.new()
@@ -675,6 +795,8 @@ func button(text:String,parent:Node)->Button:
 	return b
 
 func show_panel(kind:String,title:String,description:String,rows:Array) -> void:
+	var previous_focus:=get_viewport().gui_get_focus_owner()
+	var base_focus:=str(previous_focus.get_meta("base_focus","")) if previous_focus!=null and modal_kind=="base" else ""
 	title_view.hide()
 	modal_column.show()
 	modal_grain.show()
@@ -689,17 +811,25 @@ func show_panel(kind:String,title:String,description:String,rows:Array) -> void:
 	modal_close.visible=kind not in ["title","loading"]
 	modal_title.text=title
 	modal_text.text=description
+	modal_text.visible=kind!="base"
 	for child in modal_rows.get_children():
 		modal_rows.remove_child(child)
 		if child!=map_view and child!=inventory_view: child.queue_free()
 		else:
 			root.add_child(child)
 			child.hide()
-	var action_grid:GridContainer
+	if kind=="base":
+		var dimensions:=Vector2(minf(1100,root.size.x-40),minf(690,root.size.y-40))
+		place(modal,Control.PRESET_CENTER,-dimensions*.5,dimensions)
+		base_view=BaseServiceView.new()
+		modal_rows.add_child(base_view)
+		base_view.configure(description,rows)
+		base_view.action.connect(func(command:String,payload:Variant):action.emit(command,payload))
+		base_view.restore_focus.call_deferred(base_focus)
+		rows=[]
 	var confirm_actions:HBoxContainer
 	var cancel_button:Button
 	for row in rows:
-		if row.has("tabs") or row.has("heading") or row.has("text"):action_grid=null
 		if row.has("tabs"):
 			var tabrow=HBoxContainer.new()
 			tabrow.add_theme_constant_override("separation",7)
@@ -718,17 +848,7 @@ func show_panel(kind:String,title:String,description:String,rows:Array) -> void:
 			t.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		else:
 			var b:Button
-			if kind=="base":
-				if action_grid==null:
-					action_grid=GridContainer.new()
-					action_grid.name="BaseActionGrid"
-					action_grid.columns=2
-					action_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-					action_grid.add_theme_constant_override("h_separation",12)
-					action_grid.add_theme_constant_override("v_separation",10)
-					modal_rows.add_child(action_grid)
-				b=_base_action_card(row,action_grid)
-			elif kind=="confirm":
+			if kind=="confirm":
 				if confirm_actions==null:
 					confirm_actions=HBoxContainer.new()
 					confirm_actions.name="ConfirmationActions"
@@ -749,7 +869,8 @@ func show_panel(kind:String,title:String,description:String,rows:Array) -> void:
 			b.pressed.connect(func():action.emit(row.get("command",""),row.get("payload",null)))
 	modal.show()
 	_sync_notice()
-	release_button.hide()
+	release_button.visible=kind not in ["title","loading"]
+	release_button.z_index=2
 	_set_world_hud_visible(false)
 	forecast_panel.hide()
 	building_bar.hide()
@@ -761,53 +882,6 @@ func show_panel(kind:String,title:String,description:String,rows:Array) -> void:
 func _focus_confirmation_cancel(button:Button)->void:
 	if modal.visible and modal_kind=="confirm" and is_instance_valid(button) and not button.disabled:
 		button.grab_focus()
-
-func _base_action_card(row:Dictionary,parent:Control)->Button:
-	var card:=Button.new()
-	card.text=str(row.get("label",""))
-	card.clip_text=true
-	card.custom_minimum_size=Vector2(0,96)
-	card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	card.disabled=bool(row.get("disabled",false))
-	card.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
-	card.set_meta("command",row.get("command",""))
-	card.set_meta("payload",row.get("payload",null))
-	for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color","font_disabled_color"]:
-		card.add_theme_color_override(state,Color.TRANSPARENT)
-	parent.add_child(card)
-	var margin:=MarginContainer.new()
-	margin.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	card.add_child(margin)
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left","right"]:margin.add_theme_constant_override("margin_"+side,12)
-	for side in ["top","bottom"]:margin.add_theme_constant_override("margin_"+side,10)
-	var content:=HBoxContainer.new()
-	content.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	content.add_theme_constant_override("separation",12)
-	margin.add_child(content)
-	var command:=str(row.get("command",""))
-	var payload:=str(row.get("payload",""))
-	var icon:Control
-	if command=="rest":icon=FieldUI.ShelterGlyph.new()
-	else:
-		icon=ItemArt.new()
-		icon.kind=_base_action_icon(command,payload)
-	icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	icon.custom_minimum_size=Vector2(64,64)
-	icon.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-	icon.modulate=Color(0.68,0.72,0.77,0.75) if card.disabled else Color.WHITE
-	content.add_child(icon)
-	var caption:=label(card.text,17,content,Color("#8c97a5") if card.disabled else INK)
-	caption.name="ActionCaption"
-	caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	caption.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	caption.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-	return card
-
-func _base_action_icon(command:String,payload:String)->String:
-	if command=="craft":return {"G1":"winch","G2":"hoist","workshop":"machine","G3":"mechanical","repair_kit":"kit"}.get(payload,"mechanical")
-	if command.begins_with("facility_"):return "fuel" if payload=="fuel_rack" else "kit"
-	return {"unload":"boards","refuel":"fuel","eat":"food","vehicle_repair":"kit","heater":"boards","build":"boards","repair_buildings_confirm":"kit","locate_building":"boards"}.get(command,"kit")
 
 func close_panel() -> void:
 	modal.hide()
@@ -843,9 +917,9 @@ func _style_preview_for_title(on_title:bool,over_modal:bool=false)->void:
 		place(preview_status,Control.PRESET_TOP_RIGHT,Vector2(-490,26),Vector2(460,26))
 		preview_status.z_index=2
 	else:
-		preview_status.add_theme_font_size_override("font_size",16)
-		preview_status.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
-		place(preview_status,Control.PRESET_TOP_LEFT,Vector2(32,6) if over_modal else Vector2(46,116),Vector2(520,26))
+		preview_status.add_theme_font_size_override("font_size",18)
+		preview_status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		place(preview_status,Control.PRESET_CENTER_BOTTOM,Vector2(-270,-36) if over_modal else Vector2(-270,-74),Vector2(540,26))
 		preview_status.z_index=2
 
 func show_inventory(view_model:Dictionary)->void:
@@ -876,9 +950,9 @@ func show_map(locations:Dictionary,player_pos:Vector3,vehicle_pos:Vector3,roads:
 	map_view.configure(locations,player_pos,vehicle_pos,roads,site_states,selected_target,winch_cleared,trip_info)
 
 func show_forecast(conditions:Dictionary,shelter:String,enabled:bool)->void:
-	forecast_panel.visible=enabled and _world_hud_enabled and not modal.visible
+	forecast_panel.visible=enabled and _world_hud_enabled and not modal.visible and (conditions.warning or conditions.severe or not _at_base_context)
 	var seconds=maxi(0,ceili(float(conditions.next_in)))
-	forecast_label.text="%s  ·  %d:%02d 后%s%s"%[shelter,seconds/60,seconds%60,conditions.next_label," · 留意返程" if conditions.warning else ""]
+	forecast_label.text=shelter+" · 天气平稳" if conditions.get("onboarding",false) else "%s  ·  %d:%02d 后%s%s"%[shelter,seconds/60,seconds%60,conditions.next_label," · 留意返程" if conditions.warning else ""]
 	forecast_label.add_theme_color_override("font_color",FieldUI.WARNING if conditions.severe else GOLD if conditions.warning else SOFT)
 
 func get_map_selected_target()->String:
@@ -905,12 +979,12 @@ func _sync_notice()->void:
 	if is_instance_valid(title_view):title_view.set_notice(message.text if active and modal_kind=="title" else "")
 
 func refresh(state:Dictionary,weight:float,capacity:float,dt:float)->void:
-	for key in bars:
+	for key in vitals.KEYS:
 		var value:float=state.stats.get(key,100.0)
-		bars[key].set_value(value,dt<=0.0)
+		vitals.set_value(key,value,dt<=0.0)
 	fuel_meter.value=state.fuel
 	stat_labels.vehicle.text="燃料   %.1f / 80%s" % [state.fuel," · 偏低" if state.fuel<12 else ""]
-	stat_labels.vehicle.modulate=FieldUI.WARNING if state.fuel<12 else Color.WHITE
+	stat_labels.vehicle.add_theme_color_override("font_color",VitalsStrip.CRITICAL if state.fuel<12 else INK)
 	stat_labels.cargo.text="货舱   %.1f / %.0f kg" % [weight,capacity]
 	if toast_time>0:
 		toast_time-=dt

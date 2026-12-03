@@ -1,0 +1,28 @@
+{
+  "checked_on": "2026-12-01",
+  "timezone": "America/New_York",
+  "scope": "AI plan documents and reference assets only; no runtime changes or runtime retest",
+  "result": "passed",
+  "task_count": 6,
+  "markdown_files_checked": 7,
+  "local_links_checked": 23,
+  "asset_hashes_checked": 7,
+  "task_dependencies_acyclic": true,
+  "next_action_ready": true,
+  "all_artifacts_unignored": true,
+  "protected_hashes_unchanged": {
+    "game/project.godot": "1755B9EF1E2F9BE3124528433DAA232C1FBDE4FA45A83A99DC82B1E675A8A44A",
+    "game/scripts/main.gd": "FDAFCF24A20BFC39118EECEBF2662BA3FFA36E8258968FF7A93F1475A76693A3",
+    "saves/slot1.json": "F4DBF52D71ABDDB77755968088FF0E3303CE0A3123A0BE34DB32EE2B69166099",
+    "tools/remote_preview.ps1": "1DB185161383068562B738A89A373164126F7AE4A67DDA0C619F948B728762F5",
+    "build/HavenExpedition.exe": "6C09B5D9E3287090130A0D76ED6549497B56FB79D44A06F1F495AF369B0ACAFE",
+    "build/HavenExpedition.pck": "E34F5A21F5F6FF215DACD20CE04692E5691EAD9964DD4A4A45D310D56FE0742E"
+  },
+  "git_diff_check": "passed",
+  "independent_readonly_review": "passed after splitting task and overall status enums",
+  "user_visual_acceptance": "not_reviewed",
+  "runtime_test_this_task": "not_run",
+  "runtime_version": "0.1.21",
+  "implementation_stages": "not_started",
+  "git_commit_push_release_this_task": "none"
+}

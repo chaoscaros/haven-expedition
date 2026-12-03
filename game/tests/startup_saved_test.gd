@@ -31,7 +31,7 @@ func run()->void:
 	var formal:=ProjectSettings.globalize_path("res://../saves/slot1.json")
 	var formal_before:=FileAccess.get_sha256(formal) if FileAccess.file_exists(formal) else "absent"
 	var isolated:="user://tests/startup-saved-%d-%d/slot.json"%[OS.get_process_id(),Time.get_ticks_usec()]
-	var fixture=load("res://scripts/simulation.gd").new()
+	var fixture=preload("res://tests/legacy_scene_fixture.gd").new_sim()
 	fixture.state.elapsed=123.0;fixture.state.fuel=37.0
 	fixture.state.session={"player":[20,0.35,20],"truck":[10,0.35,20],"truck_yaw":0.4,"yaw":0.2,"pitch":-0.1,"driving":false,"deployed":false}
 	check(fixture.save_game(isolated),"valid saved journey created only in isolated test directory")

@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Actual main input/actions with positioned fixtures and explicitly stepped work.
 ## No native-render/performance claim. Only this test's evidence save is written.
 var game
@@ -37,7 +39,7 @@ func resources()->Dictionary:
 	return {"materials":s.materials.duplicate(true),"base_fuel":s.base_fuel,"fuel":s.fuel,"cargo":s.cargo.duplicate(true),"vehicle":s.vehicle.duplicate(true),"food_bundles":s.food_bundles,"repair_kits":s.repair_kits}
 
 func fresh()->void:
-	game._new_game()
+	LegacyFixture.start_game(game)
 	game.window_focused=true
 	game.save_timer=0.0
 	await settle()
@@ -246,7 +248,7 @@ func test_session_reset()->void:
 	game.busy={"kind":"recovery","remaining":18.0,"total":18.0,"origin":game.player.position}
 	game.build_mode=true;game.pending_facility=true;game.deployed=true;game.deployment=1.0
 	seed_vehicle_transients()
-	game._new_game()
+	LegacyFixture.start_game(game)
 	check(game.busy.is_empty() and not game.build_mode and not game.pending_facility,"new game clears work and construction transients")
 	check(not game.driving and not game.deployed and game.deployment==0.0 and game.player.collision_layer==1,"new game restores driver/deployment/collider defaults")
 	check(game.sim.state.cargo.F==0.0 and game.sim.state.facilities.is_empty() and game.sim.state.elapsed==0.0,"new game removes previous work payloads and clock")

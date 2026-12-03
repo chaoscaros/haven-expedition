@@ -1,0 +1,9 @@
+{
+  "mattress_top_y": 0.82,
+  "blanket_min_top_clearance_m": 0.04390355507446242,
+  "folded_cuff_min_clearance_m": 0.018000000000000016,
+  "blanket_top_vertices_checked": 221,
+  "folded_cuff_vertices_checked": 117,
+  "blanket_side_outside_mattress_edge_m": 0.02,
+  "native_render_tested": false
+}

@@ -1,7 +1,8 @@
 归途 · 生存与远征
 
 项目原创代码与程序化几何由本项目制作；衍生冷杉模型的第三方来源见下文。
-背包物品图和室内植物装饰图由 OpenAI 图像生成工具为本项目生成，不属于第三方 CC0 素材。
+0.1.22 生存者人体基网格、形体 targets 与默认权重来自 MakeHuman 官方 CC0 核心资产；服装修形、骨架适配与制作代码由本项目制作，没有使用其 AGPL 程序源码或游戏提取资产。
+背包物品图、室内植物装饰图与植物纹墙纸由 OpenAI 图像生成工具为本项目生成，不属于第三方 CC0 素材。
 系统字体由 Windows 提供，不随游戏分发。
 
 第三方地表、植被贴图、衍生冷杉模型和摄影天空：Poly Haven，CC0 1.0 Universal。
@@ -10,12 +11,17 @@ Weathered Planks: https://polyhaven.com/a/weathered_planks
 Rock Face: https://polyhaven.com/a/rock_face
 Gravel Floor: https://polyhaven.com/a/gravel_floor
 Fir Tree 01: https://polyhaven.com/a/fir_tree_01
-冷杉源作者：Rob Tuytel、Rico Cilliers；枝簇筛选、木质几何重建和距离档位由本项目制作。
+冷杉源作者：Rob Tuytel、Rico Cilliers；按原树枝关系筛选枝簇、木质几何重建和距离档位由本项目制作。近景保留枝簇折面，中远景采用受限简化；详见 environment/forest/forest_sources.json。
 Grass Medium 02: https://polyhaven.com/a/grass_medium_02
 Kloppenheim 01 Pure Sky: https://polyhaven.com/a/kloppenheim_01_puresky
 天空作者：Greg Zaal、Jarod Guest。
 许可说明：https://polyhaven.com/license
 许可原文：https://creativecommons.org/publicdomain/zero/1.0/legalcode
 
+人物来源：https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+人物核心资产许可：CC0 1.0 Universal；完整原文与上游授权范围随包附于 build/MAKEHUMAN_ASSETS_CC0.md 和 build/MAKEHUMAN_LICENSE_SCOPE.md。
+人物头部颜色使用 wolgade 的原官方 MakeHuman 皮肤；单项官方资产记录 uid=14 / nid=89 标注 CC0，独立于核心资产许可。游戏仅嵌入头颈图集，不包含原始全身图。
+单项记录依据：https://files.makehumancommunity.org/sites/default/files/assets.json
+处理方法与范围见 build/PLAYER_ART_SOURCES.md，原记录与文件哈希包含在 ASSET_SOURCES.json。
 下载地址、校验值与生成来源见发布包 ASSET_SOURCES.json。
 素材可离线使用，游戏运行不要求账号或网络。

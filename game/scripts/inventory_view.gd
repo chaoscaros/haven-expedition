@@ -4,14 +4,14 @@ signal action(command: String, payload: Variant)
 
 const ItemArt = preload("res://scripts/item_art.gd")
 const FieldUI = preload("res://scripts/field_ui.gd")
-const TEXT := Color("#e8e3d6")
-const MUTED := Color("#b9c1b7")
-const COPPER := Color("#bf9a61")
-const SURFACE := Color("#24312c")
-const PAPER_INK := Color("#25322c")
-const PAPER_SECONDARY := Color("#435047")
+const TEXT := FieldUI.IVORY
+const MUTED := FieldUI.MUTED
+const COPPER := Color("#a7c0b0") # Legacy identifier; selection now uses muted sage.
+const SURFACE := Color("#202731")
+const PAPER_INK := FieldUI.IVORY
+const PAPER_SECONDARY := FieldUI.MUTED
 const CATEGORIES := {"all":"全部", "supplies":"补给", "materials":"材料", "equipment":"设备"}
-const COMMANDS := ["eat", "repair", "portable_refuel", "base"]
+const COMMANDS := ["eat", "repair", "portable_refuel", "base", "opening", "inventory_storage"]
 var model: Dictionary = {}
 var selected_id := ""
 var category := "all"
@@ -40,37 +40,26 @@ var visible_ids: Array[String] = []
 var hero_art: Control
 var cargo_list: VBoxContainer
 var vehicle_strip: PanelContainer
+var extra_action_row: HBoxContainer
 
 class CardSurface extends Control:
 	var selected := false
 	func _ready()->void:mouse_filter=Control.MOUSE_FILTER_IGNORE
 	func _draw()->void:
-		# One cached texture shared with the HUD; painted only when selection changes.
-		draw_texture_rect(FieldUI.paper_texture(),Rect2(Vector2.ZERO,size),true,Color(0.65,0.72,0.62,0.13))
-		draw_rect(Rect2(1,size.y-33,size.x-2,32),Color(0.04,0.07,0.055,0.44))
-		draw_line(Vector2(9,size.y-33),Vector2(size.x-9,size.y-33),Color(0.72,0.73,0.62,0.22),1)
-		draw_line(Vector2(2,2),Vector2(size.x-2,2),Color(0.81,0.81,0.65,0.14),1)
+		draw_rect(Rect2(1,size.y-35,size.x-2,34),Color(0.035,0.045,0.06,0.55))
 		if selected:
-			var ink := COPPER
-			for point in [Vector2(3,3),Vector2(size.x-3,3),Vector2(3,size.y-3),size-Vector2(3,3)]:
-				var dx := 1 if point.x<size.x*0.5 else -1
-				var dy := 1 if point.y<size.y*0.5 else -1
-				draw_line(point,point+Vector2(dx*12,0),ink,2,true)
-				draw_line(point,point+Vector2(0,dy*12),ink,2,true)
+			draw_rect(Rect2(0,7,3,size.y-14),COPPER)
+			draw_circle(Vector2(12,14),3,COPPER,true,-1,true)
 
 class InspectionSurface extends Control:
 	func _ready()->void:mouse_filter=Control.MOUSE_FILTER_IGNORE
 	func _draw()->void:
-		draw_texture_rect(FieldUI.paper_texture(),Rect2(Vector2.ZERO,size),true,Color(0.48,0.49,0.35,0.28))
-		for x in [7.0,size.x-7.0]:
-			draw_line(Vector2(x,9),Vector2(x,size.y-9),Color(0.27,0.33,0.27,0.18),1)
-		for y in [8.0,size.y-8.0]:
-			draw_line(Vector2(9,y),Vector2(size.x-9,y),Color(0.27,0.33,0.27,0.18),1)
+		draw_line(Vector2(0,0),Vector2(0,size.y),Color(0.62,0.72,0.68,0.28),1)
 
 func box(color:Color,border:int=0,edge:Color=COPPER)->StyleBoxFlat:
 	var result := StyleBoxFlat.new()
 	result.bg_color=color
-	result.set_corner_radius_all(2)
+	result.set_corner_radius_all(6)
 	result.set_border_width_all(border)
 	result.border_color=edge
 	result.content_margin_left=10
@@ -100,7 +89,7 @@ func make_button(caption:String,parent:Node)->Button:
 	button.add_theme_color_override("font_color",TEXT)
 	button.add_theme_color_override("font_hover_color",Color.WHITE)
 	button.add_theme_color_override("font_pressed_color",TEXT)
-	button.add_theme_color_override("font_disabled_color",Color("#aab3a7"))
+	button.add_theme_color_override("font_disabled_color",Color("#8994a1"))
 	button.focus_mode=Control.FOCUS_ALL
 	button.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 	parent.add_child(button)
@@ -126,6 +115,7 @@ func ensure_ui()->void:
 	if weight_label:return
 	custom_minimum_size=Vector2(0,520)
 	size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	size_flags_vertical=Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation",8)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	var load_heading := HBoxContainer.new()
@@ -175,7 +165,7 @@ func ensure_ui()->void:
 	var right_panel := PanelContainer.new()
 	right_panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_stretch_ratio=1.0
-	var well := box(Color("#bfc3af"),1,Color("#657262"))
+	var well := box(Color("#202731"))
 	well.content_margin_left=16
 	well.content_margin_right=16
 	well.content_margin_top=14
@@ -227,6 +217,9 @@ func ensure_ui()->void:
 	base_box.custom_minimum_size.x=240
 	base_box.add_theme_constant_override("separation",3)
 	bottom.add_child(base_box)
+	extra_action_row=HBoxContainer.new()
+	extra_action_row.add_theme_constant_override("separation",16)
+	add_child(extra_action_row)
 	text_label("方向键选物资 · Enter / 空格使用 · Tab / Esc 关闭",self,16,MUTED)
 	resized.connect(_fit_columns)
 
@@ -240,21 +233,36 @@ func configure(view_model:Dictionary)->void:
 	model=view_model.duplicate(true)
 	var weight := finite_number(model.get("weight"),0)
 	var capacity := maxf(0,finite_number(model.get("capacity"),0))
-	weight_label.text="工程车货舱     %.1f / %.0f kg" % [weight,capacity]
+	weight_label.text="%s     %.1f / %.0f kg" % [str(model.get("storage_label","工程车货舱")),weight,capacity]
 	load_bar.max_value=maxf(1,capacity)
 	load_bar.value=weight
 	load_bar.modulate=Color("#efa183") if weight>=capacity and capacity>0 else Color.WHITE
 	var reserve := finite_number(model.get("reserved_weight"),0)
 	load_note.text=("含随车补给 %.1f kg · " % reserve if reserve>0 else "")+("已超出载重上限" if weight>capacity else "已满载" if is_equal_approx(weight,capacity) and capacity>0 else "剩余载重 %.1f kg" % maxf(0,capacity-weight))
+	vehicle_title.visible=bool(model.get("vehicle_owned",true))
+	vehicle_bars.power.get_parent().get_parent().visible=bool(model.get("vehicle_owned",true))
 	vehicle_title.text="工程车整备"+("\n油箱 %.1f / 80" % finite_number(model.fuel,0) if model.has("fuel") else "")
 	for system in vehicle_bars:
 		var value := clampf(finite_number(model.get("vehicle",{}).get(system),0),0,100)
 		vehicle_bars[system].value=value
 		vehicle_labels[system].text="%s %.0f" % [{"power":"动力","mobility":"行走","electrical":"电气"}[system],value]
 	_clear(base_box)
+	_clear(extra_action_row)
+	extra_action_row.visible=model.has("extra_actions")
+	vehicle_strip.visible=bool(model.get("vehicle_owned",true))
+	for extra:Dictionary in model.get("extra_actions",[]):
+		var column:=VBoxContainer.new()
+		column.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		extra_action_row.add_child(column)
+		add_action(extra,column)
 	_rebuild_cards()
 	if model.get("base_action") is Dictionary:
-		add_action(model.base_action,base_box)
+		if model.has("extra_actions"):
+			var column:=VBoxContainer.new()
+			column.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			extra_action_row.add_child(column)
+			add_action(model.base_action,column)
+		else:add_action(model.base_action,base_box)
 	_restore_focus.call_deferred(focus_key)
 
 func finite_number(value:Variant,fallback:float)->float:
@@ -276,6 +284,12 @@ func _rebuild_cards()->void:
 	card_buttons.clear()
 	visible_ids.clear()
 	for key in category_buttons:category_buttons[key].set_pressed_no_signal(key==category)
+	for key in category_buttons:
+		var count:=0
+		for entry in model.get("items",[]):
+			if entry is Dictionary and (key=="all" or entry.get("category","")==key):count+=1
+		category_buttons[key].text="%s  %d"%[CATEGORIES[key],count]
+		category_buttons[key].add_theme_stylebox_override("pressed",box(Color("#3b4a48"),1,COPPER))
 	for item in model.get("items",[]):
 		if not item is Dictionary or str(item.get("id","")).is_empty():continue
 		if category!="all" and item.get("category","")!=category:continue
@@ -283,13 +297,13 @@ func _rebuild_cards()->void:
 		if card_buttons.has(id):continue
 		visible_ids.append(id)
 		var card := make_button("",grid)
-		card.custom_minimum_size=Vector2(0,138)
+		card.custom_minimum_size=Vector2(0,122)
 		card.clip_contents=true
 		card.toggle_mode=true
 		card.set_meta("inventory_focus","item:"+id)
-		card.add_theme_stylebox_override("normal",box(Color("#2b3831"),1,Color("#455347")))
-		card.add_theme_stylebox_override("hover",box(Color("#37473b"),1,Color("#ad9d7b")))
-		card.add_theme_stylebox_override("pressed",box(Color("#424b39"),1,COPPER))
+		card.add_theme_stylebox_override("normal",box(Color("#252d37"),1,Color("#35414d")))
+		card.add_theme_stylebox_override("hover",box(Color("#323e49"),1,Color("#70848a")))
+		card.add_theme_stylebox_override("pressed",box(Color("#34433f"),1,Color("#8fa99a")))
 		var surface := CardSurface.new()
 		surface.name="Surface"
 		surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -322,7 +336,7 @@ func _rebuild_cards()->void:
 		quantity.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 		quantity.add_theme_color_override("font_shadow_color",Color.BLACK)
 		quantity.add_theme_constant_override("shadow_offset_x",1)
-		quantity.add_theme_constant_override("shadow_offset_y",2)
+		quantity.add_theme_constant_override("shadow_offset_y",1)
 		if finite_number(item.get("quantity"),0)<=0:icon.modulate=Color(0.58,0.6,0.59,0.72)
 		card.pressed.connect(select_item.bind(id))
 		card.gui_input.connect(_card_input.bind(id))
@@ -381,16 +395,16 @@ func _render_detail()->void:
 		detail_title=text_label("货舱待装载",detail,24,PAPER_INK)
 		text_label("选择左侧物资查看用途。\n回收的材料与设备要回基地卸货后才能用于建设。",detail,16,PAPER_SECONDARY)
 		return
-	text_label("物 资 检 视",detail,14,PAPER_SECONDARY)
+	text_label("%s  /  持有 %s"%[CATEGORIES.get(item.get("category",""),"物资"),quantity_text(item.get("quantity",0))],detail,16,COPPER)
 	detail_title=text_label(str(item.get("label",selected_id)),detail,25,PAPER_INK)
 	detail_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	description_label=text_label(str(item.get("description","")),detail,17,PAPER_INK)
 	hero_art=ItemArt.new()
 	hero_art.name="InspectionArt"
 	hero_art.kind=str(item.get("icon","crate"))
 	hero_art.inspection=true
-	hero_art.custom_minimum_size=Vector2(0,160)
+	hero_art.custom_minimum_size=Vector2(0,120)
 	detail.add_child(hero_art)
-	description_label=text_label(str(item.get("description","")),detail,17,PAPER_INK)
 	var unit:Variant=item.get("unit_weight")
 	var total:Variant=item.get("total_weight")
 	var mass_text := "单件 %.2f kg  ·  共 %.2f kg" % [float(unit),float(total)] if (unit is float or unit is int) and (total is float or total is int) else str(item.get("weight_note","重量已计入货舱载重"))
@@ -398,7 +412,7 @@ func _render_detail()->void:
 	usage_label=text_label(str(item.get("use","")),detail,16,PAPER_SECONDARY)
 	for spec in item.get("actions",[]):
 		if spec is Dictionary:add_action(spec,item_action_box)
-	if item.get("actions",[]).is_empty():text_label("随车运输 · 回基地卸货后使用",item_action_box,16,PAPER_SECONDARY)
+	if item.get("actions",[]).is_empty():text_label("随车运输 · 回基地卸货后使用" if model.get("storage_label","")!="随身背包" else "随身携带 · 按物品用途使用",item_action_box,16,PAPER_SECONDARY)
 
 func add_action(spec:Dictionary,parent:Node)->void:
 	var command := str(spec.get("command",""))
@@ -407,6 +421,7 @@ func add_action(spec:Dictionary,parent:Node)->void:
 	var button := make_button(str(spec.get("label","操作")),parent)
 	button.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	button.disabled=not enabled
+	if enabled and parent==item_action_box:FieldUI.style_action(button,true)
 	button.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if enabled else Control.CURSOR_ARROW
 	button.set_meta("inventory_focus","action:"+command)
 	button.pressed.connect(func():
@@ -415,7 +430,7 @@ func add_action(spec:Dictionary,parent:Node)->void:
 	if not enabled:
 		var reason := str(spec.get("reason",""))
 		if reason.is_empty():reason="当前条件不足，暂不可使用。"
-		reason_labels.append(text_label(reason,parent,16,Color("#633a2a") if parent==item_action_box else Color("#ddb59b")))
+		reason_labels.append(text_label(reason,parent,16,Color("#e5bca4")))
 
 func _restore_focus(key:String)->void:
 	if not is_visible_in_tree():return

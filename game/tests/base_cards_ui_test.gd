@@ -30,15 +30,17 @@ func _run()->void:
 		hud.set_preview_seconds(27)
 		hud.show_panel("base","养护站 / 整备","废金属 6 · 机械件 1 · 电气件 1 · 建材 4 · 基地燃料 40.0",rows)
 		await settle()
-		var grids=hud.modal_rows.find_children("BaseActionGrid","GridContainer",false,false)
+		var grids=hud.modal_rows.find_children("BaseActionGrid","GridContainer",true,false)
 		check(grids.size()==1 and grids[0].columns==2,"consecutive base actions use one two-column grid")
-		check(hud.modal_rows.get_child(0) is HBoxContainer and hud.modal_rows.get_child(1) is Label and hud.modal_rows.get_child(3) is Label,"tabs, heading and explanatory footer stay full-width")
+		check(hud.base_view.navigation_buttons.size()==2 and hud.base_view.content.get_child(0) is Label and hud.base_view.content.get_child(2) is Label,"service navigation is separate from heading/actions/explanation")
 		var cards:Array=grids[0].get_children()
 		check(cards.size()==actions.size(),"no base operation lost or duplicated")
 		for i in range(cards.size()):
 			var card:Button=cards[i]
 			var caption:Label=card.find_child("ActionCaption",true,false)
-			check(card.text==actions[i].label and caption.text==actions[i].label,"original label and complete costs retained")
+			check(card.text==actions[i].label and str(actions[i].label).begins_with(caption.text),"original label retained while title and costs have separate hierarchy")
+			if str(actions[i].label).contains("/"):
+				check(card.find_child("ActionConditions",true,false).text==str(actions[i].label).split("/",true,1)[1].strip_edges(),"full authoritative cost retained in condition line")
 			var payload=card.get_meta("payload") if card.has_meta("payload") else null
 			check(card.get_meta("command")==actions[i].command and payload==actions[i].get("payload",null),"original command and payload retained")
 			check(card.size.y>=72 and card.get_global_rect().encloses(caption.get_global_rect()),"wrapped action label fits inside substantial card")
@@ -49,7 +51,7 @@ func _run()->void:
 		check(events.size()==old+1 and events.back()==["unload",null],"real card click invokes original unload exactly once")
 		old=events.size();click(cards[5].get_global_rect().get_center());await settle()
 		check(events.size()==old+1 and events.back()==["craft","repair_kit"],"real card click retains craft payload")
-		var scroll:ScrollContainer=hud.modal_rows.get_parent()
+		var scroll:ScrollContainer=hud.base_view.service_scroll
 		scroll.scroll_vertical=int(scroll.get_v_scroll_bar().max_value)
 		await settle();old=events.size();click(cards[-1].get_global_rect().get_center());await settle()
 		check(events.size()==old,"disabled card cannot trigger action")
@@ -58,10 +60,10 @@ func _run()->void:
 			else:hud.show_panel(kind,"弹窗标题","副标题保持可读",rows if kind=="base" else [{"label":"继续","command":"close"}])
 			hud.set_preview_seconds(26)
 			await settle()
-			check(hud.preview_status.position.y==6 and not hud.preview_status.get_global_rect().intersects(hud.modal_title.get_global_rect()) and not hud.preview_status.get_global_rect().intersects(hud.modal_text.get_global_rect()),"%s countdown does not overlap modal title/subtitle at %s"%[kind,dimensions])
+			check(hud.preview_status.position.y==root.size.y-36 and not hud.preview_status.get_global_rect().intersects(hud.modal_title.get_global_rect()),"%s countdown remains below modal title at %s"%[kind,dimensions])
 			if kind=="pause":check(hud.modal_rows.get_child(0) is Button,"generic pause keeps original single-column button layout")
 			hud.close_panel();await settle()
-			check(hud.preview_status.position==Vector2(46,116),"closing non-title modal restores world preview position")
+			check(hud.preview_status.position==Vector2(root.size.x*.5-270,root.size.y-74),"closing non-title modal restores world preview position")
 	root.content_scale_mode=Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	root.content_scale_size=Vector2i(1440,900)
 	root.size=Vector2i(1280,800)
@@ -74,11 +76,42 @@ func _run()->void:
 	# Upgrade cards preserve long names/costs and completed disabled state.
 	var upgrades:Array=[{"label":"安装 绞盘 · 牵引与辅助装卸 / S8 · M2 · E1 + 卷筒","command":"craft","payload":"G1"},{"label":"已完成 折叠吊臂与货架 · 160 kg / S12 · M4 · E2 + 葫芦","command":"craft","payload":"G2","disabled":true},{"label":"安装 精密工坊 · 选择安装位置 / S8 · M2 · E2 + 机床","command":"craft","payload":"workshop"}]
 	hud.show_panel("base","养护站 / 升级","",upgrades);await settle()
-	var cards=hud.modal_rows.get_child(0).get_children()
+	var cards=hud.base_view.cards
 	for i in range(cards.size()):
 		check(cards[i].text==upgrades[i].label and cards[i].get_meta("payload")==upgrades[i].payload,"upgrade card preserves long costs and binding")
 		var caption:Label=cards[i].find_child("ActionCaption",true,false)
 		check(cards[i].get_global_rect().encloses(caption.get_global_rect()),"long upgrade cost is not clipped outside card")
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	root.content_scale_size=Vector2i(1440,810)
+	root.size=Vector2i(1280,720)
+	var shipping_rows:=rows.duplicate(true)
+	for row:Dictionary in shipping_rows:
+		match str(row.get("command","")):
+			"unload":row.disabled=true;row.reason="货舱已空，回收物资后再来卸货。"
+			"eat":row.disabled=true;row.reason="目前不需要补充食物和饮水。"
+			"vehicle_repair":row.label="车辆完整维修 / 废金属 2 · 机械件 1 · 电气件 1";row.disabled=true;row.reason="动力、行走和电气系统均完好。"
+			"heater":row.label="补充暖炉燃料 / 建材 1 · 最多增加 30 分钟";row.reason="暖炉储备已满，无需消耗材料。"
+	hud.show_panel("base","养护站 / 整备","废金属 6 · 机械件 1 · 电气件 1 · 建材 4 · 基地燃料 40.0",shipping_rows)
+	await settle()
+	hud.base_view.service_scroll.scroll_vertical=0
+	await settle()
+	for card:Button in hud.base_view.cards:
+		check(hud.base_view.service_scroll.get_global_rect().grow(1).encloses(card.get_global_rect()),"shipping 720p shows complete common service card: "+str(card.get_meta("command")))
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
+	root.content_scale_size=Vector2i.ZERO
+	root.size=Vector2i(800,720)
+	var reason:="材料不足：机械件还差 2，电气件还差 1。请先卸下车内的回收物资，再进行整备。"
+	hud.show_panel("base","养护站 / 升级","废金属 6 · 机械件 1 · 电气件 1 · 建材 4 · 基地燃料 40.0",[{"label":"安装 精密工坊 / S8 · M2 · E2 + 机床","command":"craft","payload":"workshop","disabled":true,"reason":reason},{"label":"卸货","command":"unload"}])
+	await settle()
+	var disabled:Button=hud.base_view.cards[0]
+	var reason_label:Label=disabled.find_child("DisabledReason",true,false)
+	check(reason_label.text==reason and disabled.get_global_rect().encloses(reason_label.get_global_rect()),"long disabled reason grows card at narrow width without clipping")
+	check(not hud.base_view.service_scroll.get_h_scroll_bar().visible,"service content does not require horizontal scroll")
+	var enabled:Button=hud.base_view.cards[1]
+	enabled.grab_focus()
+	hud.show_panel("base","养护站 / 升级","",[{"label":"安装 精密工坊 / S8 · M2 · E2 + 机床","command":"craft","payload":"workshop","disabled":true,"reason":reason},{"label":"卸货","command":"unload"}])
+	await settle()
+	check(root.gui_get_focus_owner()==hud.base_view.cards[1],"refresh restores service focus by real command and payload")
 	var report={"checks":checks,"passed":checks-failures.size(),"failures":failures,"headless":true}
 	var file:=FileAccess.open("res://../evidence/base-cards-v0116-test.json",FileAccess.WRITE)
 	if file:file.store_string(JSON.stringify(report,"\t"));file.close()

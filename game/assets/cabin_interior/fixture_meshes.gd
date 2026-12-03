@@ -73,9 +73,9 @@ static func material_for(kind: String, stone_source: Material = null) -> Materia
 		material = slate
 	else:
 		var standard := StandardMaterial3D.new()
-		standard.albedo_color = Color("424a4f") if kind == "stove" else Color("535e63")
-		standard.metallic = 0.58 if kind == "stove" else 0.0
-		standard.roughness = 0.62 if kind == "stove" else 0.91
+		standard.albedo_color = Color("565d5e") if kind == "stove" else Color("535e63")
+		standard.metallic = 0.12 if kind == "stove" else 0.0
+		standard.roughness = 0.55 if kind == "stove" else 0.91
 		standard.emission_enabled = false
 		material = standard
 	_materials[key] = material

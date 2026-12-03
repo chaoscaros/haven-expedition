@@ -1,0 +1,481 @@
+{
+  "schema_version": 1,
+  "updated_on": "2026-12-02",
+  "timezone": "America/New_York",
+  "current_build_version": "0.1.28",
+  "target_version": "0.1.29",
+  "status_authority": "本文件是唯一任务状态源。CURRENT记录事实，设计文档记录结果标准。done需要产物和检查；用户审美接受另行记录。",
+  "overall_status": "in_progress",
+  "user_visual_acceptance": "not_reviewed",
+  "approval_required_to_start": false,
+  "active_task_id": "G28-10",
+  "next_action": {
+    "task_id": "G28-10",
+    "instruction": "0.1.28本地便携包已完成；优先接收试玩反馈。后续推进车厢自由摆放/旋转、独立容器与设备用途，保留无车开局和旧档兼容，不自动恢复美术工作。先读CURRENT、0.1.28版本说明及车厢设计。"
+  },
+  "last_checkpoint": {
+    "summary": "0.1.28本地迭代已完成：徒步取得主车、首次运输和现场首厢回收；241生产文件冻结，原生和独立便携包验证完成。历史0.1.2对照4项失败单独保留归因；未声称真人节奏、美术或性能已验收。",
+    "validation": [
+      "evidence/G28-final-verification.json",
+      "evidence/g28-final-tests.json",
+      "evidence/portable-v0128-final-runtime.json"
+    ],
+    "resume_files": [
+      "AGENTS.md",
+      "docs/ai/STATE.json",
+      "docs/ai/CURRENT.md",
+      "docs/releases/0.1.28.md",
+      "design/车辆与车厢方案.md"
+    ],
+    "running_processes": [],
+    "blockers": []
+  },
+  "tasks": [
+    {
+      "id": "A22-00",
+      "title": "确定目标并保存AI接续文件",
+      "status": "done",
+      "depends_on": [],
+      "files": [
+        "AGENTS.md",
+        "docs/ai/CURRENT.md",
+        "docs/ai/STATE.json",
+        "docs/ai/DECISIONS.md",
+        "docs/ai/ACCEPTANCE.md",
+        "design/美术目标-0.1.22.md",
+        "art/reference/v0.1.22/target-concept.png"
+      ],
+      "exit_criteria": [
+        "目标图和实际原图类型清楚",
+        "路径/清单/状态检查通过",
+        "独立只读审查通过"
+      ],
+      "evidence": [
+        "docs/ai/PLAN_CHECK.json",
+        "art/reference/v0.1.22/manifest.json",
+        "只读冷接续审查：目标/状态/来源/下一步/限制可恢复，已修正任务与整体状态枚举歧义"
+      ]
+    },
+    {
+      "id": "A22-10",
+      "title": "固定0.1.21原生画面与动态基准",
+      "status": "done",
+      "depends_on": [
+        "A22-00"
+      ],
+      "files": [
+        "tools/render_visual_review.ps1",
+        "game/tests/visual_player_review.gd",
+        "game/tests/visual_cabin_review.gd",
+        "game/tests/visual_route_review.gd"
+      ],
+      "exit_criteria": [
+        "六组镜头及相机/天气/曝光/版本记录",
+        "受限时隔离下连续动作基准",
+        "素材/存档哈希及性能范围"
+      ],
+      "evidence": [
+        "evidence/private-render-a22-baseline-v0121-r2/baseline-render-review.json",
+        "evidence/private-render-a22-motion-walk-v0121-r2/motion-video-check.json",
+        "evidence/private-render-a22-motion-look-v0121-r1/motion-video-check.json",
+        "evidence/private-render-a22-motion-drive-v0121-r1/motion-video-check.json",
+        "evidence/private-render-a22-driving-clear-v0121-r2/driving-render-review.json",
+        "evidence/private-render-a22-driving-storm-v0121-r1/driving-render-review.json",
+        "evidence/art-v0122-prechange/source-manifest.json"
+      ]
+    },
+    {
+      "id": "A22-20",
+      "title": "人物形体、连续关节与动作",
+      "status": "done",
+      "depends_on": [
+        "A22-10"
+      ],
+      "files": [
+        "tools/generate_player.py",
+        "game/assets/player",
+        "game/scripts/player_visual.gd"
+      ],
+      "exit_criteria": [
+        "中性光正/侧/3分之4形体通过",
+        "连续步行/坐姿/转向与第一人称检查",
+        "原上下车/握轮/暂停/唯一实例契约"
+      ],
+      "evidence": [
+        "evidence/player-v0122-work/prototype/clothed-rest.png",
+        "evidence/player-v0122-work/prototype/clothed-sitting.png",
+        "evidence/staging-v0122-player/probe/probe-result.json",
+        "evidence/A22-20-shape-review.md",
+        "evidence/player-skinned-asset-v0122-check.json",
+        "evidence/player-visual-v0122-gloves-rim.json",
+        "evidence/private-render-a22-baseline-gray-v0122-r1/baseline-render-review.json",
+        "evidence/private-render-a22-motion-walk-gray-v0122-r1/motion-video-check.json",
+        "evidence/private-render-a22-motion-look-gray-v0122-r1/motion-video-check.json",
+        "evidence/private-render-a22-motion-drive-gray-v0122-r1/motion-video-check.json",
+        "evidence/player-turn-v0122-before.json",
+        "evidence/player-visual-v0122-turn-final.json",
+        "evidence/player-turn-v0122-after-r2.json",
+        "evidence/private-render-a22-motion-walk-gray-v0122-r2/motion-video-check.json",
+        "evidence/private-render-a22-motion-look-gray-v0122-r2/motion-video-check.json",
+        "evidence/private-render-a22-light-shape-gray-v0122-r3/art-lighting-render-review.json",
+        "evidence/player-visual-final-c-v0122.json",
+        "evidence/player-grip-final-c-v0122.json",
+        "evidence/player-turn-final-c-v0122.json",
+        "evidence/player-visual-v0122-vertical-final.json",
+        "evidence/player-grip-v0122-vertical-final.json",
+        "evidence/player-turn-v0122-vertical-final.json",
+        "evidence/player-vertical-contact-v0122-after.json",
+        "evidence/private-render-a22-motion-look-final-c-v0122-r2/motion-video-check.json",
+        "evidence/private-render-a22-motion-walk-final-c-v0122-r2/motion-video-check.json",
+        "evidence/private-render-a22-motion-drive-final-c-v0122-r3/motion-video-check.json"
+      ],
+      "completion_scope": "本轮可玩迭代的实现与限定验收完成；不代表整体美术目标或用户审美认可，剩余差距由A22-60继续。"
+    },
+    {
+      "id": "A22-30",
+      "title": "材质和光照统一、驾驶舱与基地近景",
+      "status": "done",
+      "depends_on": [
+        "A22-20"
+      ],
+      "files": [
+        "game/assets/player",
+        "game/assets/vehicle",
+        "game/scripts/world.gd",
+        "game/scripts/cabin_interior_art.gd",
+        "game/scripts/home_art.gd",
+        "game/scripts/route_art.gd"
+      ],
+      "exit_criteria": [
+        "同一参数覆盖晴/阴/暖灯",
+        "真实材质区别及可靠接地",
+        "通行净空/碰撞与渲染成本复查"
+      ],
+      "evidence": [
+        "evidence/player-skinned-final-c-v0122.json",
+        "evidence/player-v0122-material-candidate-r5/asset-check.json",
+        "evidence/private-render-a22-cabin-light-v0122-r1/cabin-render-review.json",
+        "evidence/private-render-a22-baseline-final-c-v0122-r1/baseline-render-review.json",
+        "evidence/private-render-a22-grip-final-c-v0122-r1/art-lighting-render-review.json",
+        "evidence/cabin-playable-v0122-lighting.json",
+        "evidence/route-art-playable-v0122.json"
+      ],
+      "completion_scope": "本轮可玩迭代的实现与限定验收完成；不代表整体美术目标或用户审美认可，剩余差距由A22-60继续。"
+    },
+    {
+      "id": "A22-40",
+      "title": "HUD层级与近景样板收束",
+      "status": "done",
+      "depends_on": [
+        "A22-30"
+      ],
+      "files": [
+        "game/scripts/hud.gd",
+        "game/scripts/vitals_strip.gd",
+        "game/scripts/interaction_readout.gd",
+        "game/scripts/heading_strip.gd"
+      ],
+      "exit_criteria": [
+        "亮/暗背景和720p/1080p均可读",
+        "精确读数/任务详情/键盘焦点可访问",
+        "保留远程倒计时与退出入口"
+      ],
+      "evidence": [
+        "evidence/private-render-a22-hud-720-v0122-r2/hud-render-review.json",
+        "evidence/private-render-a22-hud-1080-v0122-r2/hud-render-review.json",
+        "evidence/hud-input-v0122-test.json",
+        "evidence/HUD整合-0.1.22.md",
+        "evidence/private-render-a22-hud-720-v0122-r3/hud-render-review.json",
+        "evidence/private-render-a22-hud-1080-v0122-r3/hud-render-review.json",
+        "evidence/hud-polish-v0122-test.json"
+      ],
+      "completion_scope": "本轮可玩迭代的实现与限定验收完成；不代表整体美术目标或用户审美认可，剩余差距由A22-60继续。"
+    },
+    {
+      "id": "A22-50",
+      "title": "动态验收、独立导出与交付",
+      "status": "done",
+      "depends_on": [
+        "A22-40"
+      ],
+      "files": [
+        "docs/ai/ACCEPTANCE.md",
+        "game/tests/visual_driving_review.gd",
+        "tools/render_visual_review.ps1",
+        "tools/package_release.py"
+      ],
+      "exit_criteria": [
+        "原图对照和连续动作证据",
+        "冷启动和预热后帧时间分开",
+        "独立EXE及包校验",
+        "版本/实际交付/剩余差距如实记录"
+      ],
+      "evidence": [
+        "evidence/A22-final-verification.json",
+        "evidence/package-v0122.json",
+        "evidence/portable-v0122-check.json",
+        "evidence/portable-playable-v0122.json",
+        "docs/releases/0.1.22.md"
+      ],
+      "completion_scope": "本轮可玩迭代的实现与限定验收完成；不代表整体美术目标或用户审美认可，剩余差距由A22-60继续。"
+    },
+    {
+      "id": "A22-60",
+      "title": "继续人物与场景美术差距、1080p性能调查",
+      "status": "todo",
+      "depends_on": [
+        "A22-50"
+      ],
+      "files": [
+        "design/美术推进-0.1.24.md",
+        "docs/releases/0.1.24.md",
+        "art/reference/v0.1.24/actual/manifest.json",
+        "design/美术推进-0.1.25.md",
+        "docs/releases/0.1.25.md",
+        "art/reference/v0.1.25/actual/manifest.json"
+      ],
+      "exit_criteria": [
+        "根据当前实机与用户反馈定位下一轮最明显差距",
+        "人物自然表情/衣物体积与近景地面植被可观察改善",
+        "1080p成本先定位再改变预算或画质；保留原基准"
+      ],
+      "evidence": [
+        "evidence/A24-final-verification.json",
+        "evidence/A25-final-verification.json"
+      ],
+      "deferred_by_user": "2026-12-02 用户要求“美术先这样，先继续玩法相关的”；保留缺口，暂不继续美术。"
+    },
+    {
+      "files": [
+        "game/scripts/simulation.gd",
+        "game/scripts/main.gd"
+      ],
+      "title": "专项回收计划与目标导航",
+      "exit_criteria": [
+        "真实现场作业与入库",
+        "旧存档兼容与防重复结算",
+        "缓存目标正确"
+      ],
+      "status": "done",
+      "depends_on": [],
+      "evidence": [
+        "evidence/G26-final-verification.json",
+        "docs/releases/0.1.26.md"
+      ],
+      "id": "G26-10"
+    },
+    {
+      "id": "G26-20",
+      "title": "继续远征风险与基地成长玩法",
+      "status": "todo",
+      "depends_on": [
+        "G26-10"
+      ],
+      "files": [
+        "design/玩法推进-0.1.26.md"
+      ],
+      "exit_criteria": [
+        "依据0.1.26真实流程继续补出发准备、途中选择与长期基地收益",
+        "新增系统前先核对平衡与旧存档兼容"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "G27-10",
+      "title": "前后拼接的多层车厢基础",
+      "status": "done",
+      "depends_on": [
+        "G26-10"
+      ],
+      "files": [
+        "game/scripts/caravan_model.gd",
+        "game/scripts/caravan_visual.gd",
+        "game/scripts/caravan_view.gd",
+        "game/scripts/main.gd",
+        "game/scripts/simulation.gd"
+      ],
+      "exit_criteria": [
+        "领取制造、挂接编组、加层布置闭环",
+        "多层可进入、随车移动、碰撞和收展",
+        "旧存档与布局保持、本地打包"
+      ],
+      "evidence": [
+        "evidence/G27-final-verification.json",
+        "docs/releases/0.1.27.md",
+        "art/reference/v0.1.27/actual/manifest.json"
+      ]
+    },
+    {
+      "id": "G28-10",
+      "title": "深化车厢布置与设备功能",
+      "status": "todo",
+      "depends_on": [
+        "G28-05"
+      ],
+      "files": [
+        "design/车辆与车厢方案.md",
+        "game/scripts/caravan_model.gd",
+        "game/scripts/caravan_visual.gd",
+        "game/scripts/caravan_view.gd"
+      ],
+      "exit_criteria": [
+        "家具自由移动旋转与通行预览",
+        "独立容器库存与设备实际用途",
+        "现有布局与存档无损迁移"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "G28-P00",
+      "title": "设计无车开局与逐步获得车组的流程",
+      "status": "done",
+      "depends_on": [
+        "G27-10"
+      ],
+      "files": [
+        "design/玩法流程-徒步到车组.md"
+      ],
+      "exit_criteria": [
+        "开局无自有车与首厢",
+        "阶段行动/回报/解锁明确，避免循环依赖",
+        "当前实现和建议区分、旧档保留"
+      ],
+      "evidence": [
+        "design/玩法流程-徒步到车组.md",
+        "evidence/opening-flow-design-check.json"
+      ]
+    },
+    {
+      "id": "G28-00",
+      "title": "徒步开局、近郊补给与获得主车",
+      "status": "done",
+      "depends_on": [
+        "G28-P00"
+      ],
+      "files": [
+        "design/玩法流程-徒步到车组.md",
+        "game/scripts/simulation.gd",
+        "game/scripts/main.gd",
+        "game/data/balance.json",
+        "game/scripts/opening_model.gd",
+        "game/scripts/opening_flow.gd",
+        "game/scripts/opening_sites.gd"
+      ],
+      "exit_criteria": [
+        "新档无自有车/车厢、徒步可取得必需补给与组件",
+        "诊断/安装/启动/驾驶返家可连续游玩",
+        "背包与货舱分清、无车失败不刷车",
+        "修复进度保存且旧档车辆布置无损"
+      ],
+      "evidence": [
+        "evidence/G28-final-verification.json",
+        "docs/releases/0.1.28.md",
+        "evidence/g28-final-tests.json",
+        "art/reference/v0.1.28/actual/manifest.json"
+      ]
+    },
+    {
+      "id": "G28-05",
+      "title": "车辆运输、拖挂能力与现场首厢回收",
+      "status": "done",
+      "depends_on": [
+        "G28-00"
+      ],
+      "files": [
+        "design/玩法流程-徒步到车组.md",
+        "game/scripts/caravan_model.gd",
+        "game/scripts/main.gd",
+        "game/scripts/opening_model.gd",
+        "game/scripts/opening_flow.gd",
+        "game/scripts/opening_sites.gd"
+      ],
+      "exit_criteria": [
+        "首次驾驶能运回此前无法搬运的物资",
+        "首厢实际现场回收，替换新档免费claim",
+        "回家即可基础布置，升级无循环依赖"
+      ],
+      "evidence": [
+        "evidence/G28-final-verification.json",
+        "docs/releases/0.1.28.md",
+        "evidence/g28-final-tests.json",
+        "art/reference/v0.1.28/actual/manifest.json"
+      ]
+    }
+  ],
+  "change_log": [
+    {
+      "date": "2026-12-01",
+      "source": "用户要求先确定下一版美术结果并保存AI可读文件",
+      "change": "建立下一版任务结构；运行时仍为0.1.21，所有美术实施阶段未开始。"
+    },
+    {
+      "date": "2026-12-02",
+      "source": "用户在路由重启暂停后要求继续",
+      "change": "从已存候选继续，未重置工作区；接入C r5，完成最终HUD原生复拍，剩余动作/性能/本地包。"
+    },
+    {
+      "date": "2026-12-02",
+      "source": "最终本地导出及解压验证",
+      "change": "完成0.1.22本地迭代包；A22-60明确保留整体美术与1080性能差距，用户未审美验收；未提交、推送或在线发布。"
+    },
+    {
+      "date": "2026-12-02",
+      "source": "用户继续开发；本轮实际导出和解压验证",
+      "change": "完成0.1.23局部美术与分区优化，正式包本地保存；整体A22-60仍in_progress，表情/车辆/地形美术和1080稳定60帧尚未完成。"
+    },
+    {
+      "date": "2026-12-02",
+      "source": "用户同意按0.1.24计划推进",
+      "change": "车辆/座椅/仪表、阴影斜纹、人物自然表现、HUD和停车地表远景完成本地可玩迭代；连续录像发现通知重叠并修复；整体美术继续in_progress。"
+    },
+    {
+      "date": "2026-12-02",
+      "source": "用户继续；本轮真实冻结、原生对照与独立本地包证据",
+      "change": "0.1.25修正玻璃不透明遮光与衣物颜色编码，改善驾驶舱并按实际选型接入森林；本地迭代交付，A22-60仍in_progress，无Git提交/推送/发布。"
+    },
+    {
+      "date": "2026-12-02",
+      "source": "用户先按无车开局方案开发；本轮实际源码、原生和便携包证据",
+      "change": "完成G28-00/G28-05，第一趟从徒步修车开始；保护已有车组档；后续G28-10仍todo，未发布GitHub。"
+    }
+  ],
+  "evidence_policy": {
+    "local_logs_ignored_by_git": true,
+    "portable_reference_manifest": "art/reference/v0.1.28/actual/manifest.json",
+    "historical_results": "docs/ai/CURRENT.md",
+    "no_historical_pass_as_current": true
+  },
+  "last_delivery": {
+    "version": "0.1.28",
+    "package": "dist/归途-可玩原型-0.1.28-Windows.zip",
+    "bytes": 88625279,
+    "sha256": "ec14ee882bf1d6acdcdaa6e8696fbf8b1abccdb0910f8c9ea4cbdcbab552d48d",
+    "git_commit_this_round": false,
+    "git_push_this_round": false,
+    "release_published_this_round": false,
+    "previous_package_preserved": "dist/归途-可玩原型-0.1.27-Windows.zip"
+  },
+  "task_status_values": [
+    "todo",
+    "in_progress",
+    "blocked",
+    "done",
+    "cancelled"
+  ],
+  "overall_status_values": [
+    "planned",
+    "in_progress",
+    "blocked",
+    "completed",
+    "cancelled"
+  ],
+  "candidate_integration": {
+    "asset": "game/assets/player/survivor.glb",
+    "sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef",
+    "candidate": "evidence/player-v0123-garment-r2",
+    "backup": "evidence/player-before-material-20261202-022449",
+    "native_validation": "evidence/A25-final-verification.json；本轮有限检查已完成，整体审美未获用户认可。",
+    "runtime_sha256": "cf1421e522e5e0ab766e3533782182d73c4711eaa9c293ffefbca3fd0230f418"
+  },
+  "visual_goal_status": "deferred_by_user_for_gameplay; not_final_art_acceptance"
+}

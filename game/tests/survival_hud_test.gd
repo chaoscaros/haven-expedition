@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Production HUD + real simulation data, headless GUI event routing, no world/save writes.
 ## Bounds checks are not a substitute for the parent's native art/readability review.
 const HUD=preload("res://scripts/hud.gd")
@@ -27,10 +29,8 @@ func _initialize()->void:
 
 func _run()->void:
 	Engine.max_fps=0
-	root.content_scale_size=Vector2i.ZERO
-	root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
 	root.size=Vector2i(1280,720)
-	sim=SIMULATION.new()
+	sim=LegacyFixture.new_sim()
 	hud=HUD.new()
 	root.add_child(hud)
 	hud.setup()
@@ -40,15 +40,9 @@ func _run()->void:
 	pointer_sink=WorldPointerSink.new()
 	root.add_child(pointer_sink)
 	await settle()
-	check(hud.bars.size()==5 and KEYS.all(func(key):return hud.bars.has(key)),"five production gauges include energy and all survival keys")
-	if hud.bars.size()!=5 or not KEYS.all(func(key):return hud.bars.has(key)):
-		await finish()
-		return
+	check(hud.vitals.KEYS==KEYS,"production vitals include all five survival keys")
 	for key in KEYS:
-		check(hud.bars[key].has_method("get_readout"),key+" exposes semantic readout")
-		if not hud.bars[key].has_method("get_readout"):
-			await finish()
-			return
+		check(hud.vitals.exact_labels.has(key),key+" has an actual exact-value label")
 	for button in hud.root.find_children("*","Button",true,false):
 		if button.text.contains("释放鼠标"):
 			release_button=button
@@ -75,7 +69,10 @@ func near(actual:float,expected:float,message:String,tolerance:float=0.0001)->vo
 	check(absf(actual-expected)<=tolerance,"%s (%.5f vs %.5f)"%[message,actual,expected])
 
 func readout(key:String)->Dictionary:
-	return hud.bars[key].get_readout()
+	var actual_label:String=hud.vitals.exact_labels[key].text
+	return {"key":key,"title":hud.vitals.TITLES[key],"value":hud.vitals.values[key],"display_value":hud.vitals.display_values[key],
+		"number_text":actual_label.get_slice("     ",1).get_slice("/",0).strip_edges(),"label_text":actual_label,
+		"status_text":hud.vitals.WARNINGS[key] if hud.vitals.values[key]<25 else ""}
 
 func refresh(delta:float=0.016)->void:
 	hud.refresh(sim.state,sim.cargo_weight(),sim.cargo_capacity(),delta)
@@ -91,7 +88,7 @@ func test_real_values()->void:
 		var current := readout(key)
 		check(current.key==key and current.title==TITLES[key],key+" icon identifier and title map to the right simulation stat")
 		near(current.value,float(sim.state.stats[key]),key+" actual value comes directly from simulation")
-		check(str(current.number_text)==str(roundi(sim.state.stats[key])),key+" shown number matches actual value")
+		check(is_equal_approx(float(current.number_text),snappedf(float(sim.state.stats[key]),.1)),key+" detailed number matches actual value")
 	check(sim.state==before,"HUD refresh never mutates simulation")
 	# Advance the production simulation, including fractional consumption, then redraw.
 	sim.tick(30.0,{"at_base":false,"cold_rate":7.0})
@@ -99,7 +96,7 @@ func test_real_values()->void:
 	for key in KEYS:
 		var current := readout(key)
 		near(current.value,float(sim.state.stats[key]),key+" follows actual post-tick state")
-		check(str(current.number_text)==str(roundi(sim.state.stats[key])),key+" fraction is rounded from actual state, not animated arc")
+		check(is_equal_approx(float(current.number_text),snappedf(float(sim.state.stats[key]),.1)),key+" precise fraction comes from actual state, not animated arc")
 	set_stats([19,8,0,12,4])
 	sim.state.fuel=5.0
 	refresh()
@@ -119,7 +116,7 @@ func test_animation_and_pause()->void:
 	sim.state.stats.health=10.0
 	refresh(0.016)
 	var start := readout("health")
-	check(str(start.number_text)=="10" and float(start.value)==10.0,"numeric damage appears immediately")
+	check(float(start.number_text)==10.0 and float(start.value)==10.0,"numeric damage appears immediately")
 	check(float(start.display_value)>10.0 and float(start.display_value)<=90.0,"only arc retains prior value for smoothing")
 	var state_before: Dictionary=sim.state.duplicate(true)
 	hud._process(0.04)
@@ -137,24 +134,25 @@ func test_animation_and_pause()->void:
 	for ignored in range(30): hud._process(0.04)
 	var settled := readout("health")
 	check(float(settled.display_value)>=10.0 and float(settled.display_value)<frozen,"arc resumes and converges after pause")
-	check(str(settled.number_text)=="10" and float(settled.value)==10.0,"animation cannot invent a displayed gameplay value")
+	check(float(settled.number_text)==10.0 and float(settled.value)==10.0,"animation cannot invent a displayed gameplay value")
 	check(sim.state==state_before,"HUD animation and modal/build transitions do not change simulation")
 	# Healing must preserve the same immediate-number / bounded-arc contract.
 	sim.state.stats.health=77.0
 	refresh(0.016)
 	var healed := readout("health")
-	check(str(healed.number_text)=="77" and float(healed.display_value)<77.0,"healing text updates before its cosmetic arc")
+	check(float(healed.number_text)==77.0 and float(healed.display_value)<77.0,"healing text updates before its cosmetic arc")
 	hud._process(0.04)
 	check(float(readout("health").display_value)<=77.0,"healing arc cannot overshoot")
 
 func in_view(control:Control,dimensions:Vector2i)->bool:
-	return Rect2(Vector2.ZERO,Vector2(dimensions)).grow(1).encloses(control.get_global_rect())
+	return Rect2(Vector2.ZERO,hud.root.size).grow(1).encloses(control.get_global_rect())
 
 func essential_bounds(dimensions:Vector2i,label:String)->void:
 	var outside: Array[String]=[]
 	var controls: Array=[hud.vitals,hud.vehicle_panel,hud.objective,hud.compass,hud.status,hud.hint,hud.forecast_panel,hud.forecast_label,hud.modal,hud.modal_close,hud.building_bar,hud.building_label]
 	if release_button!=null: controls.append(release_button)
-	controls.append_array(hud.bars.values())
+	controls.append(hud.vitals.details_button)
+	controls.append(hud.vitals.details_panel)
 	for control in controls:
 		if control.is_visible_in_tree() and not in_view(control,dimensions): outside.append(str(control.name))
 	check(outside.is_empty(),"%s %s important HUD controls fit screen: %s"%[dimensions,label,str(outside)])
@@ -166,18 +164,21 @@ func test_layout_states(dimensions:Vector2i)->void:
 	hud.close_panel()
 	hud.compass.text="归途 / 山坡维修站"
 	hud.status.text="冷锋逼近 −11°C · 风速 10m/s | 距家 1100m"
-	hud.objective.text="机床已运回，在基地选择位置建立精密工坊。"
+	hud.set_objective("机床已运回，在基地选择位置建立精密工坊。")
 	set_stats([91,63,45,82,36])
 	sim.state.fuel=42.0
 	refresh(0)
 	hud.show_forecast(WEATHER.sample(420),"开放地带",true)
 	await settle()
-	check(hud.vitals.is_visible_in_tree() and hud.vehicle_panel.is_visible_in_tree(),"%s survival and vehicle readouts visible in normal play"%dimensions)
+	check(hud.vitals.is_visible_in_tree() and not hud.vehicle_panel.is_visible_in_tree(),"%s walking shows survival while vehicle instruments stay hidden"%dimensions)
 	essential_bounds(dimensions,"normal")
+	hud.toggle_vitals_details()
+	await settle()
 	var overlap := false
 	for i in range(KEYS.size()-1):
-		if hud.bars[KEYS[i]].get_global_rect().intersects(hud.bars[KEYS[i+1]].get_global_rect()): overlap=true
-	check(not overlap,"%s five gauges have separate readable bounds"%dimensions)
+		if hud.vitals.exact_labels[KEYS[i]].get_global_rect().intersects(hud.vitals.exact_labels[KEYS[i+1]].get_global_rect()): overlap=true
+	check(not overlap,"%s five detailed labels have separate readable bounds"%dimensions)
+	hud.vitals.collapse_details()
 	set_stats([19,8,0,12,4])
 	refresh(0)
 	await settle()
@@ -225,7 +226,7 @@ func test_modal_feedback(dimensions:Vector2i)->void:
 	check(hud.modal.is_ancestor_of(hud.modal_notice),"feedback draws inside the opaque modal")
 	check(not hud.message.is_visible_in_tree(),"world toast is hidden instead of showing through the modal")
 	check(hud.modal.get_global_rect().encloses(hud.modal_notice.get_global_rect()) and in_view(hud.modal_notice,dimensions),"%s multiline feedback fits inside modal and viewport"%dimensions)
-	var scroll:ScrollContainer=hud.modal_rows.get_parent()
+	var scroll:ScrollContainer=hud.base_view.service_scroll
 	check(scroll.get_global_rect().end.y<=hud.modal_notice.get_global_rect().position.y,"feedback reserves layout space below the list")
 	check(scroll.get_v_scroll_bar().max_value>scroll.size.y,"long action list remains scrollable")
 	var before:int=action_events.size()
@@ -254,7 +255,7 @@ func test_pointer_routing()->void:
 	hud.show_build(false)
 	await settle()
 	for key in KEYS:
-		var center: Vector2=hud.bars[key].get_global_rect().get_center()
+		var center: Vector2=hud.vitals.global_position+(Vector2(44,56) if key=="health" else Vector2(220,17+(KEYS.find(key)-1)*26.5))
 		check(not hud.blocks_world_pointer(center),key+" readout does not block world-pointer policy")
 		var before: int=pointer_sink.motions.size()
 		motion(center)

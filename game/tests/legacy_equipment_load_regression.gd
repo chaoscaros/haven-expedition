@@ -1,4 +1,5 @@
 extends "res://tests/legacy_equipment_load_test.gd"
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
 ## Focused acceptance for asynchronous migration; original failures remain separate.
 var report:Dictionary={}
 
@@ -23,7 +24,7 @@ func truck_penetrates_at(point:Vector3)->bool:
 	return false
 
 func stage(player_pos:Vector3,truck_pos:Vector3,in_vehicle:bool=false,taken:bool=false)->Dictionary:
-	game.sim.new_game()
+	LegacyFixture.reset_sim(game.sim)
 	game.sim.state.materials.S=17;game.sim.state.cargo.S=3;game.sim.state.cargo.F=5.0
 	game.sim.state.food_bundles=2;game.sim.state.repair_kits=1;game.sim.state.elapsed=412.0
 	if taken:
@@ -43,7 +44,7 @@ func _run()->void:
 	while not game.ready_world:await process_frame
 	game.set_process(false);game.set_physics_process(false)
 	game.verification=true;game.save_path=test_save;game.window_focused=true;Engine.max_fps=0
-	game._new_game();await settled()
+	LegacyFixture.start_game(game);await settled()
 	report={"player_cases":[],"truck_cases":[],"clearance_controls":[]}
 	var fixtures:Array[Dictionary]=[
 		{"id":"C_machine","site":"C","offset":Vector3(1,0.26,-9)},
@@ -144,7 +145,7 @@ func generation_controls()->void:
 	var overlap:Vector3=game.world.locations.A+Vector3(-8,0.26,-9)
 	stage(overlap,Vector3(5,0.35,7))
 	stage(overlap+Vector3(-1.44,0,0),Vector3(5,0.35,7))
-	game._new_game()
+	LegacyFixture.start_game(game)
 	var fresh_player:Vector3=game.player.position
 	var fresh_truck:Vector3=game.truck.position
 	var fresh_state:=state_without_message()

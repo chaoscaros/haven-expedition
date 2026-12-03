@@ -1,0 +1,885 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "status": "runtime_0.1.25_local_iteration_delivered_visual_goal_partial",
+  "scope": "0.1.25当前交付入口见current_delivery；本文件早期候选/检查保留各自版本。整体美术仍在推进，唯一进度以docs/ai/STATE.json为准。",
+  "integrated": true,
+  "candidate": {
+    "directory": "evidence/player-v0123-garment-r2",
+    "asset": "evidence/player-v0123-garment-r2/survivor.glb",
+    "sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef",
+    "bytes": 5224216,
+    "triangles": 55164,
+    "bones": 45,
+    "materials": 8,
+    "surfaces": 21,
+    "review_images": [
+      "evidence/player-v0123-garment-r2/material-full-body.png",
+      "evidence/player-v0123-garment-r2/material-elbow-detail.png",
+      "evidence/player-v0123-garment-r2/cloth-sitting-elbow.png"
+    ],
+    "review": "evidence/player-v0123-garment-r2/REVIEW.md"
+  },
+  "executed_checks": {
+    "raw_candidate": "307/307；evidence/player-v0123-garment-r2/asset-check.json",
+    "source_contract": "33/33；evidence/player-v0123-garment-r2/source-contract-check.json；发布前与0.1.22正式资源比较",
+    "python_compile": "10个人物制作/检查Python脚本编译通过",
+    "offline_visual": "同灯同机位站立、袖肘近景、坐姿3图已看；布料松量和聚褶可辨，未见新口袋长刺；不是原生或用户验收",
+    "formal_headless": {
+      "player_visual": {
+        "passed": 510,
+        "report": "evidence/player-visual-v0123-final.json"
+      },
+      "grip": {
+        "passed": 216,
+        "report": "evidence/player-grip-v0123-final.json"
+      },
+      "turn": {
+        "passed": 362,
+        "report": "evidence/player-turn-v0123-final.json"
+      },
+      "vertical": {
+        "passed": 25,
+        "report": "evidence/player-vertical-contact-v0123-final.json"
+      },
+      "raw_asset": {
+        "passed": 307,
+        "report": "evidence/player-skinned-v0123-final.json"
+      },
+      "runtime_sha256": "ef8f21d01bf7c45c960c628d2fbdbbffb9948cc119b6a6350ab0d71d74fd4d93",
+      "formal_save_sha256": "f4dbf52d71abddb77755968088ff0e3303ce0a3123a0be34db32ee2b69166099",
+      "logs_no_error_or_warning": true,
+      "limits": "串行headless，不代替原生动作、性能、远程真人输入或16GB验收"
+    },
+    "native_0_1_23": {
+      "clips": [
+        {
+          "segment": "walk",
+          "directory": "evidence/private-render-a23-motion-walk-final",
+          "checks": 12,
+          "frames": 300,
+          "source_capture_version": "0.1.22",
+          "asset_sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef",
+          "video": "evidence/private-render-a23-motion-walk-final/motion-native-vfr.mp4",
+          "video_sha256": "f7e4b566b8da7b2944baffb9b44a60178a62b69ee4317f03f41f75d40941e3bd",
+          "raw_pixels_match": true,
+          "no_interpolation": true,
+          "max_pts_error_seconds": 0.000500000000000167,
+          "source_art_guardian_save_unchanged": true,
+          "inspected_original_frames": [
+            {
+              "file": "evidence/private-render-a23-motion-walk-final/frames/frame-00075.png",
+              "index": 75,
+              "timestamp_seconds": 2.501708,
+              "speed": 4.59999990463257,
+              "steer": 0.0,
+              "driving": false,
+              "inspection_camera": true
+            },
+            {
+              "file": "evidence/private-render-a23-motion-walk-final/frames/frame-00144.png",
+              "index": 144,
+              "timestamp_seconds": 4.801792,
+              "speed": 7.19999980926514,
+              "steer": 0.0,
+              "driving": false,
+              "inspection_camera": true
+            },
+            {
+              "file": "evidence/private-render-a23-motion-walk-final/frames/frame-00261.png",
+              "index": 261,
+              "timestamp_seconds": 8.703465,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "inspection_camera": true
+            }
+          ]
+        },
+        {
+          "segment": "drive",
+          "directory": "evidence/private-render-a23-motion-drive-final",
+          "checks": 13,
+          "frames": 459,
+          "source_capture_version": "0.1.22",
+          "asset_sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef",
+          "video": "evidence/private-render-a23-motion-drive-final/motion-native-vfr.mp4",
+          "video_sha256": "71496f6858b3f9ba6f2d364a7d8773c812dafe5cb9ab8be0ca566111f8ec4c98",
+          "raw_pixels_match": true,
+          "no_interpolation": true,
+          "max_pts_error_seconds": 0.0004990000000004713,
+          "source_art_guardian_save_unchanged": true,
+          "inspected_original_frames": [
+            {
+              "file": "evidence/private-render-a23-motion-drive-final/frames/frame-00093.png",
+              "index": 93,
+              "timestamp_seconds": 3.101468,
+              "speed": 0.0,
+              "steer": 1.0,
+              "driving": true,
+              "inspection_camera": true
+            },
+            {
+              "file": "evidence/private-render-a23-motion-drive-final/frames/frame-00152.png",
+              "index": 152,
+              "timestamp_seconds": 5.086436,
+              "speed": 0.0,
+              "steer": -1.0,
+              "driving": true,
+              "inspection_camera": true
+            },
+            {
+              "file": "evidence/private-render-a23-motion-drive-final/frames/frame-00413.png",
+              "index": 413,
+              "timestamp_seconds": 13.999168,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "inspection_camera": true
+            }
+          ]
+        },
+        {
+          "segment": "look",
+          "directory": "evidence/private-render-a23-motion-look-final",
+          "checks": 15,
+          "frames": 281,
+          "source_capture_version": "0.1.22",
+          "asset_sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef",
+          "video": "evidence/private-render-a23-motion-look-final/motion-native-vfr.mp4",
+          "video_sha256": "ab0595f64ea4d535ef9d9bd2ffa9b1262dd5ced6a8ae951dd0ca88873019e031",
+          "raw_pixels_match": true,
+          "no_interpolation": true,
+          "max_pts_error_seconds": 0.0004980000000003315,
+          "source_art_guardian_save_unchanged": true,
+          "inspected_original_frames": [
+            {
+              "file": "evidence/private-render-a23-motion-look-final/frames/frame-00066.png",
+              "index": 66,
+              "timestamp_seconds": 2.201182,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "inspection_camera": false
+            },
+            {
+              "file": "evidence/private-render-a23-motion-look-final/frames/frame-00067.png",
+              "index": 67,
+              "timestamp_seconds": 2.235791,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "inspection_camera": false
+            },
+            {
+              "file": "evidence/private-render-a23-motion-look-final/frames/frame-00072.png",
+              "index": 72,
+              "timestamp_seconds": 2.402144,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "inspection_camera": false
+            },
+            {
+              "file": "evidence/private-render-a23-motion-look-final/frames/frame-00190.png",
+              "index": 190,
+              "timestamp_seconds": 6.409803,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "inspection_camera": false
+            }
+          ]
+        }
+      ],
+      "visual_observations": [
+        "Walk步行/跑动/停止关键帧未见新袖子穿插或袖口开裂，停止站立接地",
+        "Drive两向转轮及下车关键帧未见新明显脱轮或衣袖穿插；车前雨刷和车体遮住部分手指，不能据中景宣称每根指头全程可见",
+        "Look最大低头转身相邻66/67及72、停止190帧未露FP切口，中心交互视野保持，旧异常高抬膝未回归"
+      ],
+      "review_scope": "仅10张真实原帧的独立局部视觉抽查，加三段完整采集/编码回执核对；不是人类实时全段观看，不是用户审美、真人远程输入或性能验收。",
+      "version_note": "采集时project版本字符串仍为0.1.22，实际人物GLB已为0.1.23 r2 8ca866，人物runtime仍EF8F。",
+      "remaining_visual_limits": "近景新增聚褶在离线同光对照中清楚，但暗驾驶舱720p下较弱；表情静态、胸腹/裤装偏简化仍保留。"
+    }
+  },
+  "formal_asset": {
+    "changed_by_this_task": false,
+    "integrated_by": "root",
+    "sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef",
+    "previous_sha256": "0ce4aec65098fe57d894cf17fcd673fa26eb6933bf8e669476049d085f24f99f",
+    "note": "正式 GLB 仍为 0.1.23 r2，完整 rig 和冻结 profile 不变；0.1.23 的 EF8F 运行脚本为历史，当前 0.1.24 人物运行脚本为 CF1421。"
+  },
+  "rebuild": {
+    "entry": "tools/generate_player_materials.py",
+    "inputs": [
+      "tools/player_sources/makehuman",
+      "tools/player_sources/skin/source_manifest.json",
+      "tools/player_sources/skin/young_lightskinned_male_genitals_diffuse.png",
+      "tools/player_sources/rig_grip_profile.json"
+    ],
+    "helpers": [
+      "tools/generate_player.py",
+      "tools/player_mesh_base.py",
+      "tools/player_build_options.py",
+      "tools/player_cloth_folds.py",
+      "tools/player_head_atlas.py",
+      "tools/player_garment_details.py",
+      "tools/player_garment_shape.py",
+      "tools/player_render_candidate.py",
+      "tools/player_candidate_contract.py"
+    ],
+    "note": "每次从非 ignored 源文件新建 B rest scene，再应用 C；不依赖预先存在的 evidence 输入。默认独立候选输出。"
+  },
+  "publish_behavior": "发布器须提供 --target-version；只发布已检查GLB，备份旧正式资源；本轮由root执行。",
+  "recent_fixes": [
+    "在口袋/前襟构造前给原衣身增加袖筒松量、斜向肘褶、腕上聚褶和腰侧悬垂；2019顶点最大9.634mm、均方3.498mm",
+    "FP切口固定原衣身顶点集合，1772顶点/3256三角与0.1.22一致；全角色仍55164三角/45骨/8材质",
+    "完整rig/30卷指/握轮倾角与正式及非忽略profile一致；手套/鞋底/头等11个保护网格位置与蒙皮等价",
+    "原始字节比较保留：端盖索引和帽体微小法线/UV重算不被描述为完全逐字相同；未把这些差异隐藏为换皮",
+    "新增生成器、离线同机位渲染器、只读候选合同均在非忽略tools中；无历史evidence源码输入"
+  ],
+  "remaining": [
+    "0.1.24 人物三段采集编码与局部原帧抽查完成，Drive r2 通知重叠已消除；自然度仍不足，整体性能与交付以 STATE 为准。",
+    "0.1.23 的三段采集/编码和关键帧结果保留为历史，不当作 0.1.24 新动作验收。",
+    "用户尚未审美验收；面部表情仍静态，无眨眼/眼球跟踪，胸腹/裤装仍简化，不声称动作捕捉或实时布料。",
+    "16GB、长时和真人 Mac Windows App 输入未验收；不要将历史性能数据作为新版通过。"
+  ],
+  "running_processes": [],
+  "authority": "本文件是人物制作接续事实，不另建任务状态；整体进度以 docs/ai/STATE.json 为准",
+  "integration": {
+    "performed_by": "root",
+    "backup": "evidence/player-before-material-20261202-022449",
+    "asset_sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef",
+    "note": "root原样发布r2并完成Godot导入；五组正式资源headless通过；root采集三段连续原生，本代理核对回执和局部关键帧。性能及最终交付由root完成。"
+  },
+  "publish_command_executed_by_root": "python tools/publish_player_candidate.py --candidate-dir evidence/player-v0123-garment-r2 --target-version 0.1.23",
+  "previous_0_1_22": {
+    "candidate": {
+      "directory": "evidence/player-v0122-material-candidate-r5",
+      "asset": "evidence/player-v0122-material-candidate-r5/survivor.glb",
+      "sha256": "0ce4aec65098fe57d894cf17fcd673fa26eb6933bf8e669476049d085f24f99f",
+      "bytes": 5224220,
+      "triangles": 55164,
+      "bones": 45,
+      "materials": 8,
+      "surfaces": 21,
+      "review_images": [
+        "evidence/player-v0122-material-candidate-r5/material-full-body.png",
+        "evidence/player-v0122-material-candidate-r5/material-face-three-quarter.png",
+        "evidence/player-v0122-material-candidate-r5/cloth-sitting-elbow.png",
+        "evidence/player-v0122-material-candidate-r5/material-elbow-detail.png",
+        "evidence/player-v0122-material-candidate-r5/material-knee-back-detail.png"
+      ]
+    },
+    "executed_checks": {
+      "raw_asset": "307/307；evidence/player-v0122-material-candidate-r5/asset-check.json；GLB 哈希与本候选一致",
+      "source_contract": "7/7；evidence/player-v0122-material-candidate-r5/source-contract-check.json；掌握点、30 个卷指与 0.25 弧度倾角均与冻结 profile/正式 manifest 一致，骨骼 rest 相同，7 张贴图嵌入 GLB，8 材质",
+      "python_compile": "人物生成链 7 个 Python 文件编译通过；publish_player_candidate.py 后由root实际执行。",
+      "visual": "离线已看 r5 面部/领口/坐姿，完整包边和衣物结构可辨识；不是原生游戏或用户审美验收",
+      "actual_integrated_C": {
+        "raw_asset": {
+          "result": "307/307",
+          "report": "evidence/player-skinned-final-c-v0122.json"
+        },
+        "production_character": {
+          "result": "510/510",
+          "report": "evidence/player-visual-v0122-vertical-final.json",
+          "formal_save_unchanged": true
+        },
+        "real_steering_tube_grip": {
+          "result": "216/216",
+          "report": "evidence/player-grip-v0122-vertical-final.json"
+        },
+        "turn_in_place": {
+          "result": "362/362",
+          "report": "evidence/player-turn-v0122-vertical-final.json"
+        },
+        "runtime_sha256": "ef8f21d01bf7c45c960c628d2fbdbbffb9948cc119b6a6350ab0d71d74fd4d93",
+        "formal_save_sha256": "f4dbf52d71abddb77755968088ff0e3303ce0a3123a0be34db32ee2b69166099",
+        "limits": "四组均为实际生产资源的 headless 检查，不替代原生外观、动作录像、帧时间、远程输入或16GB设备验收。"
+      },
+      "final_iteration": {
+        "report": "evidence/A22-final-verification.json",
+        "native_motion": [
+          {
+            "directory": "evidence/private-render-a22-motion-look-final-c-v0122-r2",
+            "frames": 297,
+            "checks": 15,
+            "source_capture_version": "0.1.21",
+            "video_sha256": "747b52c8fd90122d7b917f392654f6b88eaa5436a28a8076f698418193a0d253",
+            "no_interpolation": true
+          },
+          {
+            "directory": "evidence/private-render-a22-motion-walk-final-c-v0122-r2",
+            "frames": 298,
+            "checks": 12,
+            "source_capture_version": "0.1.21",
+            "video_sha256": "a853ba3e6c25d8a6f05811eb00749f2e2d5b711b89db8c1b99dbf22854e644a0",
+            "no_interpolation": true
+          },
+          {
+            "directory": "evidence/private-render-a22-motion-drive-final-c-v0122-r3",
+            "frames": 463,
+            "checks": 13,
+            "source_capture_version": "0.1.21",
+            "video_sha256": "43ac9fd2acd151cbbd7e1280fc83027b409f05f4c8225227cd04b7cc64a22129",
+            "no_interpolation": true
+          }
+        ],
+        "vertical_landing": "evidence/player-vertical-contact-v0122-after.json",
+        "observed": "Look原帧66/72高抬膝消失；驾驶口袋尖角已在原生近景复核；同人物驾驶/下车正常。"
+      }
+    },
+    "note": "历史0.1.22证据，不作为0.1.23原生通过依据。"
+  },
+  "delivery_v0123": {
+    "report": "evidence/A23-final-verification.json",
+    "package": "dist/归途-可玩原型-0.1.23-Windows.zip",
+    "final_drive": "evidence/private-render-a23-motion-drive-forest-final",
+    "frames": 465,
+    "shoulder_review": "evidence/player-v0123-shoulder-shading-review.json",
+    "git_published": false
+  },
+  "presence_v0124": {
+    "version": "0.1.24",
+    "integrated": true,
+    "runtime": "game/scripts/player_visual.gd",
+    "runtime_sha256": "cf1421e522e5e0ab766e3533782182d73c4711eaa9c293ffefbca3fd0230f418",
+    "asset_version": "0.1.23",
+    "asset_sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef",
+    "source_capture_version": "0.1.23",
+    "review": "evidence/player-v0124-presence/REVIEW.md",
+    "contract": "evidence/player-v0124-presence/candidate-check.json",
+    "changes": [
+      "仅使用现有骨架增加轻微胸部呼吸、休息时受约束头部朝向和站立手臂不对称；驾驶头部偏转合计不超过 7 度。",
+      "头部细动不写游戏相机，第一人称不应用全头细动；暂停时骨骼和表现时钟严格冻结。",
+      "驾驶躯干先呼吸后求解原有手掌目标；35 度原地转身、18cm 平移触发、45mm 抬脚间隙和落地垂直锚同步保留。"
+    ],
+    "headless": [
+      {
+        "report": "evidence/player-presence-v0124-final.json",
+        "checks": 29
+      },
+      {
+        "report": "evidence/player-grip-v0124-final.json",
+        "checks": 216
+      },
+      {
+        "report": "evidence/player-visual-v0124-final.json",
+        "checks": 510
+      },
+      {
+        "report": "evidence/player-turn-v0124-final.json",
+        "checks": 362
+      },
+      {
+        "report": "evidence/player-vertical-contact-v0124-final.json",
+        "checks": 25
+      }
+    ],
+    "static_native_review": {
+      "directory": "evidence/private-render-a24-baseline-normal22",
+      "report": "evidence/private-render-a24-baseline-normal22/baseline-render-review.json",
+      "images": [
+        "baseline-character-front.png",
+        "baseline-character-side.png",
+        "baseline-driver-front.png",
+        "baseline-driver-side.png"
+      ],
+      "observations": [
+        "人物正侧面可见鞋底与地面投影连接；未见明显阴影漂浮、颈部漏光或新几何穿模。草遮挡部分鞋底，不能据此量化完整接地。",
+        "驾驶正面可辨手指扣轮；侧面窗框遮住部分手掌，不能替代连续握轮验证。",
+        "驾驶舱内衣袖、手套和座椅仍接近暗值；关闭太阳阴影的诊断图显示原材质仍有棕色与形体明暗，不据单图判定手套材质缺陷。"
+      ],
+      "limits": "只读查看四张 1280×720 原生固定机位图；不是完整动作、性能、输入或用户审美验收。",
+      "diagnostic_comparison": "evidence/private-render-a24-baseline-diag-no-sun-shadow/baseline-driver-side.png"
+    },
+    "native_motion_status": "walk_look_final_drive_r2_captured_encoded_sample_reviewed",
+    "limits": [
+      "现有骨架无独立眼皮或眼球骨；没有眨眼、眼球跟踪、面部表情、额外眼皮片或实时布料。",
+      "脸部神态、裤装和胸腹形体仍简化；局部轻微动作不代表已达到用户参考游戏美术。",
+      "0.1.24 连续三段及局部原帧已核对；性能、打包、真人本机/Mac Windows App输入与16GB设备验收以 STATE 为准。"
+    ],
+    "native_motion": {
+      "review": "evidence/player-v0124-native-motion-review.md",
+      "clips": [
+        {
+          "segment": "walk",
+          "directory": "evidence/private-render-a24-motion-walk-final",
+          "frames": 300,
+          "checks": 12,
+          "source_capture_version": "0.1.23",
+          "runtime_sha256": "cf1421e522e5e0ab766e3533782182d73c4711eaa9c293ffefbca3fd0230f418",
+          "asset_sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef",
+          "video_sha256": "889b0fa876ce39587d7228b41ec9278827120d3cf5bd0c514394e3c8acc26dfe",
+          "raw_pixels_match": true,
+          "no_interpolation": true,
+          "max_pts_error_seconds": 0.000496000000000052,
+          "source_art_guardian_save_unchanged": true,
+          "inspected_original_frames": [
+            {
+              "file": "evidence/private-render-a24-motion-walk-final/frames/frame-00006.png",
+              "index": 6,
+              "timestamp_seconds": 0.201632,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-walk-final/frames/frame-00036.png",
+              "index": 36,
+              "timestamp_seconds": 1.201969,
+              "speed": 4.39999961853027,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-walk-final/frames/frame-00037.png",
+              "index": 37,
+              "timestamp_seconds": 1.235492,
+              "speed": 4.59999990463257,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-walk-final/frames/frame-00075.png",
+              "index": 75,
+              "timestamp_seconds": 2.501896,
+              "speed": 4.59999990463257,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-walk-final/frames/frame-00143.png",
+              "index": 143,
+              "timestamp_seconds": 4.800415,
+              "speed": 7.19999980926514,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-walk-final/frames/frame-00188.png",
+              "index": 188,
+              "timestamp_seconds": 6.300082,
+              "speed": 7.19999980926514,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-walk-final/frames/frame-00230.png",
+              "index": 230,
+              "timestamp_seconds": 7.701122,
+              "speed": 0.200000420212746,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-walk-final/frames/frame-00231.png",
+              "index": 231,
+              "timestamp_seconds": 7.733845,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-walk-final/frames/frame-00254.png",
+              "index": 254,
+              "timestamp_seconds": 8.500546,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-walk-final/frames/frame-00284.png",
+              "index": 284,
+              "timestamp_seconds": 9.499864,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            }
+          ],
+          "paused_frames": 0,
+          "hud_revision": "before_toast_layout_fix",
+          "final_drive_pending": false
+        },
+        {
+          "segment": "look",
+          "directory": "evidence/private-render-a24-motion-look-final",
+          "frames": 301,
+          "checks": 15,
+          "source_capture_version": "0.1.23",
+          "runtime_sha256": "cf1421e522e5e0ab766e3533782182d73c4711eaa9c293ffefbca3fd0230f418",
+          "asset_sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef",
+          "video_sha256": "f4d341d40602f3be93276edba7cb3d355acca6acbbf51db149932781456fc77a",
+          "raw_pixels_match": true,
+          "no_interpolation": true,
+          "max_pts_error_seconds": 0.0004989999999995831,
+          "source_art_guardian_save_unchanged": true,
+          "inspected_original_frames": [
+            {
+              "file": "evidence/private-render-a24-motion-look-final/frames/frame-00066.png",
+              "index": 66,
+              "timestamp_seconds": 2.202348,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-look-final/frames/frame-00067.png",
+              "index": 67,
+              "timestamp_seconds": 2.234738,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-look-final/frames/frame-00153.png",
+              "index": 153,
+              "timestamp_seconds": 5.10158,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-look-final/frames/frame-00189.png",
+              "index": 189,
+              "timestamp_seconds": 6.301158,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-look-final/frames/frame-00210.png",
+              "index": 210,
+              "timestamp_seconds": 7.000038,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "paused": true
+            },
+            {
+              "file": "evidence/private-render-a24-motion-look-final/frames/frame-00230.png",
+              "index": 230,
+              "timestamp_seconds": 7.668166,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            }
+          ],
+          "paused_frames": 30,
+          "hud_revision": "before_toast_layout_fix",
+          "final_drive_pending": false
+        },
+        {
+          "segment": "drive",
+          "directory": "evidence/private-render-a24-motion-drive-final-r2",
+          "frames": 466,
+          "checks": 13,
+          "source_capture_version": "0.1.23",
+          "runtime_sha256": "cf1421e522e5e0ab766e3533782182d73c4711eaa9c293ffefbca3fd0230f418",
+          "asset_sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef",
+          "hud_sha256": "bf92f5bd5335aaf37957f77dfce3077e7fb221e099e03e4103d0a4bad88b5e67",
+          "video_sha256": "ca9368c86dc587aa54a6bb0dda845dde1419fa69bac78f82c04828da1c2ee208",
+          "raw_pixels_match": true,
+          "no_interpolation": true,
+          "max_pts_error_seconds": 0.0004999999999999449,
+          "source_art_guardian_save_unchanged": true,
+          "inspected_original_frames": [
+            {
+              "file": "evidence/private-render-a24-motion-drive-final-r2/frames/frame-00045.png",
+              "index": 45,
+              "timestamp_seconds": 1.50197,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": true,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-drive-final-r2/frames/frame-00093.png",
+              "index": 93,
+              "timestamp_seconds": 3.101981,
+              "speed": 0.0,
+              "steer": 1.0,
+              "driving": true,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-drive-final-r2/frames/frame-00153.png",
+              "index": 153,
+              "timestamp_seconds": 5.102437,
+              "speed": 0.0,
+              "steer": -1.0,
+              "driving": true,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-drive-final-r2/frames/frame-00154.png",
+              "index": 154,
+              "timestamp_seconds": 5.136026,
+              "speed": 0.0,
+              "steer": -0.883333333333333,
+              "driving": true,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-drive-final-r2/frames/frame-00330.png",
+              "index": 330,
+              "timestamp_seconds": 11.001145,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": true,
+              "paused": true
+            },
+            {
+              "file": "evidence/private-render-a24-motion-drive-final-r2/frames/frame-00420.png",
+              "index": 420,
+              "timestamp_seconds": 14.001945,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            }
+          ],
+          "paused_frames": 36,
+          "hud_revision": "after_toast_layout_fix",
+          "final_drive_pending": false
+        }
+      ],
+      "full_video_human_review": false,
+      "user_visual_acceptance": false,
+      "integrated_grip_report": "evidence/player-grip-v0124-integrated.json",
+      "limits": "当前 Walk/Look/Drive r2 共22张原帧局部抽查，另保留旧Drive6张对照；不是全段逐帧、真人输入或用户审美验收。步态仍僵硬、脸无表情；暗舱与车框遮挡限制部分手指判断。",
+      "superseded_drive_before_hud_fix": [
+        {
+          "segment": "drive",
+          "directory": "evidence/private-render-a24-motion-drive-final",
+          "frames": 462,
+          "checks": 13,
+          "source_capture_version": "0.1.23",
+          "runtime_sha256": "cf1421e522e5e0ab766e3533782182d73c4711eaa9c293ffefbca3fd0230f418",
+          "asset_sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef",
+          "video_sha256": "d87a6b9937d88283bcf0c078eac3dd86332415f1f140b61260bb4f2172a63454",
+          "raw_pixels_match": true,
+          "no_interpolation": true,
+          "max_pts_error_seconds": 0.0004980000000003315,
+          "source_art_guardian_save_unchanged": true,
+          "inspected_original_frames": [
+            {
+              "file": "evidence/private-render-a24-motion-drive-final/frames/frame-00045.png",
+              "index": 45,
+              "timestamp_seconds": 1.501364,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": true,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-drive-final/frames/frame-00093.png",
+              "index": 93,
+              "timestamp_seconds": 3.101823,
+              "speed": 0.0,
+              "steer": 1.0,
+              "driving": true,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-drive-final/frames/frame-00153.png",
+              "index": 153,
+              "timestamp_seconds": 5.101455,
+              "speed": 0.0,
+              "steer": -1.0,
+              "driving": true,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-drive-final/frames/frame-00154.png",
+              "index": 154,
+              "timestamp_seconds": 5.134997,
+              "speed": 0.0,
+              "steer": -0.883333333333333,
+              "driving": true,
+              "paused": false
+            },
+            {
+              "file": "evidence/private-render-a24-motion-drive-final/frames/frame-00330.png",
+              "index": 330,
+              "timestamp_seconds": 11.142256,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": true,
+              "paused": true
+            },
+            {
+              "file": "evidence/private-render-a24-motion-drive-final/frames/frame-00416.png",
+              "index": 416,
+              "timestamp_seconds": 14.009734,
+              "speed": 0.0,
+              "steer": 0.0,
+              "driving": false,
+              "paused": false
+            }
+          ],
+          "paused_frames": 35,
+          "hud_revision": "before_toast_layout_fix",
+          "final_drive_pending": true
+        }
+      ],
+      "current_inspected_frames": 22,
+      "total_inspected_frames_including_superseded": 28,
+      "toast_overlap_resolved_in_final_drive": true
+    }
+  },
+  "current_delivery": {
+    "version": "0.1.25",
+    "scope": "本地迭代交付，非整体美术或用户审美验收；本文件较早版本字段是历史记录。",
+    "release_notes": "docs/releases/0.1.25.md",
+    "verification": "evidence/A25-final-verification.json",
+    "state_authority": "docs/ai/STATE.json",
+    "actual_images": "art/reference/v0.1.25/actual/manifest.json",
+    "package": "dist/归途-可玩原型-0.1.25-Windows.zip",
+    "package_sha256": "7b163f9e73db267f34f00941ac49a6473780b28a2dc8c439465ffec1f67a393a",
+    "motion": [
+      {
+        "kind": "walk",
+        "directory": "evidence/private-render-a25-motion-walk-final",
+        "frames": 301,
+        "checks": 12,
+        "video_sha256": "b557036d2308dadd6857992ae478e4f77f09c08aec19ac4b4f7c9e88d9991c64"
+      },
+      {
+        "kind": "look",
+        "directory": "evidence/private-render-a25-motion-look-final",
+        "frames": 301,
+        "checks": 15,
+        "video_sha256": "e2baec3c088df483948fe887b716610a6fdc5b78c0c31d4d0012c4160ae31a75"
+      },
+      {
+        "kind": "drive",
+        "directory": "evidence/private-render-a25-motion-drive-final-r2",
+        "frames": 466,
+        "checks": 13,
+        "video_sha256": "3e53080ee224b6db07a003947ce69b6b9f83c9a4d8e869a559493d3df020e285"
+      }
+    ],
+    "performance": [
+      {
+        "directory": "evidence/private-render-a25-driving-clear-720-final-r3",
+        "resolution": "720",
+        "weather": "clear",
+        "checks": 44,
+        "sample_count": 840,
+        "p95_ms": 16.871,
+        "p99_ms": 16.982,
+        "max_ms": 17.196,
+        "frames_over_33_ms": 0,
+        "lifecycle_phase_max_ms": {
+          "drive": 17.193,
+          "drive_warmup": 16.938,
+          "first_deploy": 16.629,
+          "first_enter_vehicle": 18.391,
+          "first_stow": 16.647,
+          "startup": 1945.328,
+          "walk_to_vehicle": 45.004
+        },
+        "lifecycle_max_ms": 1945.328,
+        "process_working_set_bytes": 1006551040,
+        "process_private_bytes": 1418690560,
+        "disconnected_private_desktop": true,
+        "input_isolation_basis": "WTSDisconnected; randomized explicit private desktop; no switch API; input desktop unobserved; runtime probe every 200ms"
+      },
+      {
+        "directory": "evidence/private-render-a25-driving-storm-720-final",
+        "resolution": "720",
+        "weather": "storm",
+        "checks": 44,
+        "sample_count": 840,
+        "p95_ms": 16.888,
+        "p99_ms": 17.015,
+        "max_ms": 17.382,
+        "frames_over_33_ms": 0,
+        "lifecycle_phase_max_ms": {
+          "drive": 17.366,
+          "drive_warmup": 17.681,
+          "first_deploy": 16.551,
+          "first_enter_vehicle": 18.518,
+          "first_stow": 16.824,
+          "startup": 2015.568,
+          "walk_to_vehicle": 43.867
+        },
+        "lifecycle_max_ms": 2015.568,
+        "process_working_set_bytes": 1004326912,
+        "process_private_bytes": 1414635520,
+        "disconnected_private_desktop": true,
+        "input_isolation_basis": "WTSDisconnected; randomized explicit private desktop; no switch API; input desktop unobserved; runtime probe every 200ms"
+      },
+      {
+        "directory": "evidence/private-render-a25-driving-clear-1080-final",
+        "resolution": "1080",
+        "weather": "clear",
+        "checks": 44,
+        "sample_count": 667,
+        "p95_ms": 26.282,
+        "p99_ms": 30.988,
+        "max_ms": 33.917,
+        "frames_over_33_ms": 1,
+        "lifecycle_phase_max_ms": {
+          "drive": 33.919,
+          "drive_warmup": 24.536,
+          "first_deploy": 20.765,
+          "first_enter_vehicle": 20.126,
+          "first_stow": 20.098,
+          "startup": 1931.009,
+          "walk_to_vehicle": 72.006
+        },
+        "lifecycle_max_ms": 1931.009,
+        "process_working_set_bytes": 1014878208,
+        "process_private_bytes": 1544667136,
+        "disconnected_private_desktop": true,
+        "input_isolation_basis": "WTSDisconnected; randomized explicit private desktop; no switch API; input desktop unobserved; runtime probe every 200ms"
+      },
+      {
+        "directory": "evidence/private-render-a25-driving-storm-1080-final",
+        "resolution": "1080",
+        "weather": "storm",
+        "checks": 44,
+        "sample_count": 706,
+        "p95_ms": 21.877,
+        "p99_ms": 22.671,
+        "max_ms": 32.791,
+        "frames_over_33_ms": 0,
+        "lifecycle_phase_max_ms": {
+          "drive": 32.789,
+          "drive_warmup": 27.877,
+          "first_deploy": 20.364,
+          "first_enter_vehicle": 22.05,
+          "first_stow": 19.827,
+          "startup": 2127.087,
+          "walk_to_vehicle": 76.118
+        },
+        "lifecycle_max_ms": 2127.087,
+        "process_working_set_bytes": 1007976448,
+        "process_private_bytes": 1545859072,
+        "disconnected_private_desktop": true,
+        "input_isolation_basis": "WTSDisconnected; randomized explicit private desktop; no switch API; input desktop unobserved; runtime probe every 200ms"
+      }
+    ],
+    "user_visual_acceptance": "not_reviewed",
+    "github_release": false
+  },
+  "historical_status_before_0_1_25_delivery": "runtime_0.1.24_integrated_native_sample_reviewed"
+}

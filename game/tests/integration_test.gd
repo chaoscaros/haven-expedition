@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Real scene callbacks with teleported fixtures. This is not a driving-route playtest.
 var game
 var checks := 0
@@ -112,12 +114,14 @@ func _test_vehicle_and_pause() -> void:
 	game._on_action("close", null)
 	check(game.hud.modal_kind == "title" and game.hud.modal.visible and not game.started, "close action cannot dismiss title before a journey starts")
 	game._on_action("new", null)
+	LegacyFixture.prepare_scene(game)
 	check(game.started and not game.hud.modal.visible, "new action starts playable scene")
 	teleport_to(game.interact_points.winch)
 	game._interact()
 	check(game.busy.is_empty() and not game.sim.state.get("winch_cleared", false), "unupgraded vehicle cannot start optional winch action")
 	near(game.winch_gate.position.distance_to(game.winch_home), 0, "blocked winch leaves gate in original position")
 	game._on_action("new", null)
+	LegacyFixture.prepare_scene(game)
 	game.player.position = game.truck.position + Vector3(2.5, 0, 0)
 	game._update_interaction()
 	check(game.nearest == "vehicle", "proximity selects vehicle")
@@ -394,13 +398,14 @@ func _test_new_game() -> void:
 	game._on_action("new", null)
 	check(not game.build_mode and not game.pending_facility and game.busy.is_empty(), "new game clears build/loading transients")
 	check(not game.interact_points.has("cache") and not game.world.locations.has("cache"), "new game clears old cache markers")
-	check(game.sim.state.materials == {"S":6,"M":1,"E":1,"P":4}, "new game restores starting inventory")
+	check(not game.sim.vehicle_owned() and game.sim.state.caravan.cars.is_empty(), "new game restores walking opening without owned vehicles")
 	check(not game.sim.state.upgrades.G1 and not game.sim.state.upgrades.G3, "new game resets upgrades")
 	check(not game.sim.state.get("winch_cleared", false), "new game resets winch completion")
 	near(game.winch_gate.position.distance_to(game.winch_home), 0, "new game restores gate to blocked position")
 
 func _test_merged_cache_capacity() -> void:
 	game._on_action("new", null)
+	LegacyFixture.prepare_scene(game)
 	for pair in [["S",14],["M",3],["E",2],["P",12],["F",20],["unique",1]]:
 		load_item("A", pair[0], pair[1])
 	game._on_action("retreat", null)
@@ -442,6 +447,7 @@ func make_exit_blocker(offset: Vector3) -> StaticBody3D:
 	return blocker
 
 func _test_safe_exit_positions() -> void:
+	LegacyFixture.prepare_scene(game)
 	# Isolated obstacle fixtures are registered with the real physics server.
 	var fixture := Vector3(2100, 0, 2100)
 	fixture.y = game.world.ground_height(fixture.x, fixture.z)

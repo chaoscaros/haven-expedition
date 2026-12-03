@@ -44,12 +44,65 @@ void fragment() {
  SPECULAR = 0.18;
 }
 """
+	if kind=="fir":shader.code=_fir_shader_code()
 	var material := ShaderMaterial.new()
 	material.shader=shader
 	material.set_shader_parameter("color_map",load(ROOT+kind+("_dry_albedo.png" if dry else "_albedo.png")))
 	material.set_shader_parameter("normal_roughness",load(ROOT+kind+"_normal_roughness.png"))
-	material.set_shader_parameter("ground_plant",kind=="grass")
+	if kind!="fir":material.set_shader_parameter("ground_plant",kind=="grass")
 	return material
+
+static func _fir_shader_code() -> String:
+	return """shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque;
+uniform sampler2D color_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D normal_roughness : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform bool crown_foliage = true;
+uniform float normal_strength = 0.22;
+void vertex() {
+ // Crown normals describe a small needle volume. Preserve their outward
+ // hemisphere independently of which side of an individual card is seen.
+ if(crown_foliage && UV.x>0.16) {
+  vec3 outward=normalize(vec3(VERTEX.x,0.42,VERTEX.z));
+  vec3 authored=normalize(NORMAL);
+  if(dot(authored,outward)<0.0) authored=-authored;
+  vec3 n=normalize(mix(authored,outward,0.22));
+  float handed=dot(cross(NORMAL,TANGENT),BINORMAL)<0.0?-1.0:1.0;
+  vec3 tangent=TANGENT-n*dot(n,TANGENT);
+  if(length(tangent)>0.0001) {
+   TANGENT=normalize(tangent);
+   BINORMAL=normalize(cross(n,TANGENT))*handed;
+  }
+  NORMAL=n;
+ }
+}
+void fragment() {
+ vec4 leaf=texture(color_map,UV);
+ float distance_to_camera=length(VERTEX);
+ // This is opaque cutout foliage, never alpha-blended glass. A bounded mip
+ // threshold keeps distant needles while rejecting dilated atlas-border RGB.
+ float threshold=mix(0.26,0.055,smoothstep(8.0,75.0,distance_to_camera));
+ if(leaf.a<threshold) discard;
+ float luminance=dot(leaf.rgb,vec3(0.299,0.587,0.114));
+ vec3 needle_color=mix(vec3(luminance),leaf.rgb,0.70);
+ bool needle=UV.x>0.16;
+ ALBEDO=(needle?needle_color*vec3(0.69,0.77,0.72):leaf.rgb)*COLOR.rgb;
+ ROUGHNESS=0.94;
+ NORMAL_MAP=vec3(0.5,0.5,1.0);
+ NORMAL_MAP_DEPTH=0.0;
+ // GLES3 cull_disabled flips only NORMAL before this fragment. Undo that
+ // for a volume crown so its outward TBN is identical from either card side.
+ // Scrub and bark retain the engine surface-facing two-sided normal.
+ if(crown_foliage && needle && !FRONT_FACING) NORMAL=-NORMAL;
+ if(distance_to_camera<38.0) {
+  vec4 detail=texture(normal_roughness,UV);
+  ROUGHNESS=clamp(detail.a,0.78,1.0);
+  NORMAL_MAP=detail.rgb;
+  NORMAL_MAP_DEPTH=normal_strength*(1.0-smoothstep(24.0,38.0,distance_to_camera));
+ }
+ SPECULAR=0.12;
+}
+"""
 
 static func bark_material() -> ShaderMaterial:
 	var shader := Shader.new()
@@ -185,5 +238,7 @@ static func scrub(material: Material) -> ArrayMesh:
 			_frond(st,base.lerp(tip,0.38+float(shoot)*0.34),axis,side,0.45,0.44,TWIG_UVS[(i+shoot)%4],Color(0.83,0.90,0.82),1,0.04)
 	_tube(st,Vector3(-0.40,0.045,-0.17),Vector3(0.36,0.065,0.25),0.028,0.016,4,Color(0.80,0.78,0.70),true)
 	var mesh := ArrayMesh.new()
-	_finish(st,mesh,material)
+	var twig_material := material.duplicate() as ShaderMaterial
+	twig_material.set_shader_parameter("crown_foliage",false)
+	_finish(st,mesh,twig_material)
 	return mesh

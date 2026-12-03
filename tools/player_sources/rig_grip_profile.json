@@ -1,0 +1,359 @@
+{
+  "schema_version": 1,
+  "description": "True palm orientation, calibrated wheel-centerline grip, independently tuned finger curl angles; no rig/mesh/weights change.",
+  "palm_grips": {
+    "L": {
+      "anchor_semantics": "Calibrated wheel tube centreline grasp frame; palm skin lies outside tube. Geometry contact independently tested.",
+      "blender_world_grip": [
+        0.505249619483948,
+        0.242968156933784,
+        1.02222502231598
+      ],
+      "bone": "Hand_L",
+      "local_forward": [
+        0.0447645038366318,
+        0.995604276657104,
+        -0.0822708457708359
+      ],
+      "local_position": [
+        0.0501403957605362,
+        0.103116430342197,
+        0.00352941639721394
+      ],
+      "local_up": [
+        0.996263921260834,
+        -0.0505783930420875,
+        -0.0699984729290009
+      ],
+      "note": "Bone-local coordinates retained by glTF exporter; Y-up global rest verified by raw Godot import."
+    },
+    "R": {
+      "anchor_semantics": "Calibrated wheel tube centreline grasp frame; palm skin lies outside tube. Geometry contact independently tested.",
+      "blender_world_grip": [
+        -0.505249619483948,
+        0.242968156933784,
+        1.02222502231598
+      ],
+      "bone": "Hand_R",
+      "local_forward": [
+        -0.0447644852101803,
+        0.995604336261749,
+        -0.0822707116603851
+      ],
+      "local_position": [
+        -0.0501403696835041,
+        0.10311633348465,
+        0.00352938193827868
+      ],
+      "local_up": [
+        -0.996263980865478,
+        -0.0505782403051853,
+        -0.0699983835220337
+      ],
+      "note": "Bone-local coordinates retained by glTF exporter; Y-up global rest verified by raw Godot import."
+    }
+  },
+  "finger_curls": [
+    {
+      "bone": "Thumb1_L",
+      "grip_angle": 0.05,
+      "local_axis": [
+        -0.721152782440186,
+        -0.632472097873688,
+        0.282697230577469
+      ],
+      "relaxed_angle": 0.05
+    },
+    {
+      "bone": "Thumb2_L",
+      "grip_angle": 0.15,
+      "local_axis": [
+        -0.768216907978058,
+        -0.537194430828094,
+        0.348231077194214
+      ],
+      "relaxed_angle": 0.08
+    },
+    {
+      "bone": "Thumb3_L",
+      "grip_angle": 0.2,
+      "local_axis": [
+        -0.65421986579895,
+        -0.236280903220177,
+        0.718448162078857
+      ],
+      "relaxed_angle": 0.08
+    },
+    {
+      "bone": "Index1_L",
+      "grip_angle": 0.0,
+      "local_axis": [
+        0.368331491947174,
+        0.137402817606926,
+        -0.919484853744507
+      ],
+      "relaxed_angle": 0.1
+    },
+    {
+      "bone": "Index2_L",
+      "grip_angle": 0.5,
+      "local_axis": [
+        0.525037109851837,
+        0.0886176154017448,
+        -0.846453189849854
+      ],
+      "relaxed_angle": 0.13
+    },
+    {
+      "bone": "Index3_L",
+      "grip_angle": 0.8,
+      "local_axis": [
+        0.600744426250458,
+        0.0826715230941772,
+        -0.795154988765717
+      ],
+      "relaxed_angle": 0.08
+    },
+    {
+      "bone": "Middle1_L",
+      "grip_angle": 0.4,
+      "local_axis": [
+        0.328235179185867,
+        -0.137240037322044,
+        -0.934573173522949
+      ],
+      "relaxed_angle": 0.1
+    },
+    {
+      "bone": "Middle2_L",
+      "grip_angle": 0.5,
+      "local_axis": [
+        0.429671287536621,
+        -0.0726532116532326,
+        -0.900057792663574
+      ],
+      "relaxed_angle": 0.13
+    },
+    {
+      "bone": "Middle3_L",
+      "grip_angle": 0.4,
+      "local_axis": [
+        0.511070907115936,
+        -0.0978521034121513,
+        -0.853950500488281
+      ],
+      "relaxed_angle": 0.08
+    },
+    {
+      "bone": "Ring1_L",
+      "grip_angle": 0.4,
+      "local_axis": [
+        0.268280476331711,
+        -0.304918438196182,
+        -0.913810849189758
+      ],
+      "relaxed_angle": 0.1
+    },
+    {
+      "bone": "Ring2_L",
+      "grip_angle": 0.5,
+      "local_axis": [
+        0.369268238544464,
+        -0.218749940395355,
+        -0.903210639953613
+      ],
+      "relaxed_angle": 0.13
+    },
+    {
+      "bone": "Ring3_L",
+      "grip_angle": 0.4,
+      "local_axis": [
+        0.448208838701248,
+        -0.272388875484467,
+        -0.851418316364288
+      ],
+      "relaxed_angle": 0.08
+    },
+    {
+      "bone": "Little1_L",
+      "grip_angle": 0.0,
+      "local_axis": [
+        0.306103646755219,
+        -0.402351468801498,
+        -0.862794160842896
+      ],
+      "relaxed_angle": 0.1
+    },
+    {
+      "bone": "Little2_L",
+      "grip_angle": 0.5,
+      "local_axis": [
+        0.428289979696274,
+        -0.330298960208893,
+        -0.841112494468689
+      ],
+      "relaxed_angle": 0.13
+    },
+    {
+      "bone": "Little3_L",
+      "grip_angle": 0.4,
+      "local_axis": [
+        0.422551214694977,
+        -0.35129913687706,
+        -0.835487544536591
+      ],
+      "relaxed_angle": 0.08
+    },
+    {
+      "bone": "Thumb1_R",
+      "grip_angle": 0.05,
+      "local_axis": [
+        -0.72115284204483,
+        0.632472157478333,
+        -0.282697081565857
+      ],
+      "relaxed_angle": 0.05
+    },
+    {
+      "bone": "Thumb2_R",
+      "grip_angle": 0.15,
+      "local_axis": [
+        -0.768216907978058,
+        0.53719437122345,
+        -0.348231166601181
+      ],
+      "relaxed_angle": 0.08
+    },
+    {
+      "bone": "Thumb3_R",
+      "grip_angle": 0.2,
+      "local_axis": [
+        -0.654219925403595,
+        0.236280679702759,
+        -0.718448162078857
+      ],
+      "relaxed_angle": 0.08
+    },
+    {
+      "bone": "Index1_R",
+      "grip_angle": 0.0,
+      "local_axis": [
+        0.368331491947174,
+        -0.137403041124344,
+        0.919484853744507
+      ],
+      "relaxed_angle": 0.1
+    },
+    {
+      "bone": "Index2_R",
+      "grip_angle": 0.5,
+      "local_axis": [
+        0.525037169456482,
+        -0.0886175408959389,
+        0.846453130245209
+      ],
+      "relaxed_angle": 0.13
+    },
+    {
+      "bone": "Index3_R",
+      "grip_angle": 0.8,
+      "local_axis": [
+        0.600744426250458,
+        -0.0826714262366295,
+        0.795155107975006
+      ],
+      "relaxed_angle": 0.08
+    },
+    {
+      "bone": "Middle1_R",
+      "grip_angle": 0.4,
+      "local_axis": [
+        0.32823520898819,
+        0.137239962816238,
+        0.934573113918304
+      ],
+      "relaxed_angle": 0.1
+    },
+    {
+      "bone": "Middle2_R",
+      "grip_angle": 0.5,
+      "local_axis": [
+        0.429671287536621,
+        0.0726531520485878,
+        0.900057792663574
+      ],
+      "relaxed_angle": 0.13
+    },
+    {
+      "bone": "Middle3_R",
+      "grip_angle": 0.4,
+      "local_axis": [
+        0.511070847511292,
+        0.097852036356926,
+        0.853950500488281
+      ],
+      "relaxed_angle": 0.08
+    },
+    {
+      "bone": "Ring1_R",
+      "grip_angle": 0.4,
+      "local_axis": [
+        0.268280446529388,
+        0.304918438196182,
+        0.913810908794403
+      ],
+      "relaxed_angle": 0.1
+    },
+    {
+      "bone": "Ring2_R",
+      "grip_angle": 0.5,
+      "local_axis": [
+        0.369268238544464,
+        0.218749910593033,
+        0.903210580348968
+      ],
+      "relaxed_angle": 0.13
+    },
+    {
+      "bone": "Ring3_R",
+      "grip_angle": 0.4,
+      "local_axis": [
+        0.448208779096603,
+        0.272388905286789,
+        0.851418316364288
+      ],
+      "relaxed_angle": 0.08
+    },
+    {
+      "bone": "Little1_R",
+      "grip_angle": 0.0,
+      "local_axis": [
+        0.306103616952896,
+        0.402351707220078,
+        0.862794101238251
+      ],
+      "relaxed_angle": 0.1
+    },
+    {
+      "bone": "Little2_R",
+      "grip_angle": 0.5,
+      "local_axis": [
+        0.428290009498596,
+        0.330298870801926,
+        0.841112613677979
+      ],
+      "relaxed_angle": 0.13
+    },
+    {
+      "bone": "Little3_R",
+      "grip_angle": 0.4,
+      "local_axis": [
+        0.422551155090332,
+        0.351299077272415,
+        0.835487604141235
+      ],
+      "relaxed_angle": 0.08
+    }
+  ],
+  "wheel_grip_tilt_radians": 0.25
+}

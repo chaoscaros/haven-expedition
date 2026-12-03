@@ -1,4 +1,6 @@
 extends SceneTree
+const LegacyFixture = preload("res://tests/legacy_scene_fixture.gd")
+## Existing post-vehicle scenarios use an explicit legacy fixture; opening_scene_test covers the new journey.
 ## Save schema/counter regression using isolated fixtures, never a player's save.
 
 const Simulation = preload("res://scripts/simulation.gd")
@@ -45,18 +47,18 @@ func write_state(path: String, state: Dictionary) -> void:
 		file.close()
 
 func legacy_state() -> Dictionary:
-	var sim=Simulation.new()
+	var sim=LegacyFixture.new_sim()
 	var value: Dictionary=sim.state.duplicate(true)
 	value.erase("facilities")
 	for site in value.sites.values():site.erase("prepared")
 	return value
 
 func _test_empty_and_legacy() -> void:
-	var sim=Simulation.new()
+	var sim=LegacyFixture.new_sim()
 	check(sim.state.next_building_id==1 and sim._valid_state(sim.state),"normal empty new game starts with valid counter one")
 	var path:=path_for("empty")
 	check(sim.save_game(path),"normal empty state saves")
-	var restored=Simulation.new()
+	var restored=LegacyFixture.new_sim()
 	check(restored.load_game(path),"normal empty save reloads")
 	var result: Dictionary=restored.build_piece("floor",Vector2i(12,0))
 	check(result.ok and result.id==1 and restored.state.next_building_id==2,"first piece receives positive ID and advances counter")
@@ -76,7 +78,7 @@ func _test_empty_and_legacy() -> void:
 	finished.append("legacy")
 
 func _test_malformed_counters() -> void:
-	var active=Simulation.new()
+	var active=LegacyFixture.new_sim()
 	active.state.materials.S=43
 	active.state.elapsed=123.0
 	var before: Dictionary=snapshot(active)
@@ -100,7 +102,7 @@ func _test_malformed_counters() -> void:
 	finished.append("counter")
 
 func _test_existing_ids() -> void:
-	var sim=Simulation.new()
+	var sim=LegacyFixture.new_sim()
 	check(sim.build_piece("floor",Vector2i(12,0)).ok and sim.build_piece("floor",Vector2i(13,0)).ok,"two ordinary construction records have unique positive IDs")
 	var valid: Dictionary=sim.state.duplicate(true)
 	check(valid.next_building_id==3 and sim._valid_state(valid),"counter exceeds all allocated building IDs")
@@ -117,7 +119,7 @@ func _test_existing_ids() -> void:
 	var negative_id: Dictionary=valid.duplicate(true)
 	negative_id.buildings[0].id=-1
 	variants.append(negative_id)
-	var active=Simulation.new()
+	var active=LegacyFixture.new_sim()
 	for candidate in variants:
 		var path:=path_for("existing_id_%d" % checks)
 		write_state(path,candidate)
@@ -130,7 +132,7 @@ func _test_existing_ids() -> void:
 	finished.append("ids")
 
 func _test_backups_and_protection() -> void:
-	var sim=Simulation.new()
+	var sim=LegacyFixture.new_sim()
 	var path:=path_for("protected")
 	check(sim.save_game(path),"valid counter primary fixture saves")
 	var digest:=FileAccess.get_sha256(path)
@@ -146,7 +148,7 @@ func _test_backups_and_protection() -> void:
 	write_state(fallback_path+".bak",good_backup)
 	var primary_digest:=FileAccess.get_sha256(fallback_path)
 	var backup_digest:=FileAccess.get_sha256(fallback_path+".bak")
-	var restored=Simulation.new()
+	var restored=LegacyFixture.new_sim()
 	check(restored.load_game(fallback_path) and restored.state.next_building_id==37,"invalid zero-counter primary falls back to valid schema one backup")
 	check(restored.state.last_message.contains("备份"),"backup recovery is disclosed")
 	check(FileAccess.get_sha256(fallback_path)==primary_digest and FileAccess.get_sha256(fallback_path+".bak")==backup_digest,"fallback load modifies neither primary nor backup file")
