@@ -11,10 +11,10 @@
   "active_task_id": "G28-10",
   "next_action": {
     "task_id": "G28-10",
-    "instruction": "0.1.29鼠标修正版已完成本地验证；接收本机/远程试玩反馈后继续车厢布置和设备功能。先读CURRENT与0.1.29发布记录；美术仍暂缓。"
+    "instruction": "0.1.29鼠标修正版已完成本地验证并发布GitHub；接收本机/远程试玩反馈后继续车厢布置和设备功能。先读CURRENT与0.1.29发布记录；美术仍暂缓。"
   },
   "last_checkpoint": {
-    "summary": "0.1.29普通启动默认本机相对鼠标，原生隔离194项及便携包默认入口通过；正式存档与两个守护未改。准备同步GitHub修正版。",
+    "summary": "0.1.29普通启动默认本机相对鼠标，原生隔离194项及便携包默认入口通过；正式存档与两个守护未改。源码已推送main，v0.1.29 Release已公开发布并实际匿名下载核对SHA256。",
     "validation": [
       "docs/releases/0.1.29-校验.json",
       "docs/releases/0.1.29.md"
@@ -475,10 +475,17 @@
     "package": "dist/归途-可玩原型-0.1.29-Windows.zip",
     "bytes": 88625563,
     "sha256": "81ea1e58b7706bdb2f049fdcc7144aa9035f87032fdd404bf251f660eca6f6a1",
-    "git_commit_this_round": false,
-    "git_push_this_round": false,
-    "release_published_this_round": false,
-    "previous_package_preserved": "dist/归途-可玩原型-0.1.28-Windows.zip"
+    "git_commit_this_round": true,
+    "git_push_this_round": true,
+    "release_published_this_round": true,
+    "previous_package_preserved": "dist/归途-可玩原型-0.1.28-Windows.zip",
+    "source_commit": "d5d12dde5eac1dce5eae145535fb0707a838505c",
+    "tag": "v0.1.29",
+    "release_url": "https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.29",
+    "release_id": 474585099,
+    "download_url": "https://github.com/chaoscaros/haven-expedition/releases/download/v0.1.29/GuiTu-0.1.29-Windows-x64.zip",
+    "published_at_utc": "2026-12-09T02:11:31Z",
+    "anonymous_download_sha256_verified": true
   },
   "task_status_values": [
     "todo",

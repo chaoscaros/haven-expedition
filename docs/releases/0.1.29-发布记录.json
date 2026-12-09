@@ -1,0 +1,25 @@
+{
+  "version": "0.1.29",
+  "source_commit": "d5d12dde5eac1dce5eae145535fb0707a838505c",
+  "release_url": "https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.29",
+  "release_id": 474585099,
+  "published_at_utc": "2026-12-09T02:11:31Z",
+  "public_download": {
+    "url": "https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.29",
+    "downloads": [
+      {
+        "name": "GuiTu-0.1.29-Windows-x64.zip",
+        "bytes": 88625563,
+        "sha256": "81ea1e58b7706bdb2f049fdcc7144aa9035f87032fdd404bf251f660eca6f6a1",
+        "matches": true
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "bytes": 96,
+        "sha256": "80f0bce494c06940d49081c5729ed67658788c945549bfe2436cc7b15a9d6fdc",
+        "matches": true
+      }
+    ],
+    "public_without_auth": true
+  }
+}
