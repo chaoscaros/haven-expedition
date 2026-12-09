@@ -1,0 +1,1036 @@
+{
+  "version": "0.1.29",
+  "package": {
+    "package": "归途-可玩原型-0.1.29-Windows.zip",
+    "bytes": 88625563,
+    "sha256": "81ea1e58b7706bdb2f049fdcc7144aa9035f87032fdd404bf251f660eca6f6a1",
+    "entries": [
+      "build/HavenExpedition.exe",
+      "build/HavenExpedition.pck",
+      "build/LICENSES.txt",
+      "build/ASSET_SOURCES.json",
+      "build/MAKEHUMAN_ASSETS_CC0.md",
+      "build/MAKEHUMAN_LICENSE_SCOPE.md",
+      "build/PLAYER_ART_SOURCES.md",
+      "开始游戏.cmd",
+      "远程预览（90秒自动关闭）.cmd",
+      "tools/remote_preview.ps1",
+      "快速开始.txt"
+    ],
+    "crc_check": "passed",
+    "filename_unicode_check": "passed",
+    "windows_cmd_encoding_check": "passed",
+    "includes_player_save": false
+  },
+  "native_local_input": {
+    "actual_viewport_input": true,
+    "capture_supported": true,
+    "checks": 194,
+    "desktop_isolation": "Native run requires companion launcher.json: private non-input desktop and external watchdog; this report alone does not attest isolation.",
+    "display_server": "Windows",
+    "failures": [],
+    "formal_save_unchanged": true,
+    "headless": false,
+    "native_physical_input": false,
+    "observations": {
+      "accumulated_turn_radians": -9.65999999999997,
+      "capture_supported": true,
+      "constant_absolute_position": "(650.0, 380.0)"
+    },
+    "passed": 194,
+    "scope": "Synthetic Viewport input on real main scene; capture result is observed, never mocked. Does not certify physical mouse or remote-client behavior.",
+    "skipped_checks": [],
+    "source_sha256": {
+      "main.gd": "1f7c8ae17fafd224fdc8baa74bdf9cccacbaf4158726387fbb333a61e1807baa"
+    },
+    "test": "local_camera_test"
+  },
+  "native_isolation": {
+    "state": "completed",
+    "child_exit_code": 0,
+    "watchdog_expired": false,
+    "input_desktop_unchanged": true,
+    "guardian_unchanged": true,
+    "formal_save_unchanged": true
+  },
+  "regression_checks": {
+    "remote": 125,
+    "hud_input": 57,
+    "opening_scene": 118,
+    "startup_saved": 19,
+    "local_headless": 40
+  },
+  "headless_capture_skips": 13,
+  "portable": {
+    "file_version": "0.1.29.0",
+    "default_entry_frames": 120,
+    "exit": 0,
+    "no_save_created": true
+  },
+  "production_files": [
+    {
+      "path": "game/export_presets.cfg",
+      "sha256": "2766c5a3c0b1eca7617f864dd4a0c1ef2329533e9988733aaee064e7185adeba"
+    },
+    {
+      "path": "game/scripts/expedition_sites.gd.uid",
+      "sha256": "73c5b3de93b6fdb44bf8a92aa939f0079e1ed8eca3543937ea18a4612ed6da25"
+    },
+    {
+      "path": "game/scripts/expedition_sites.gd",
+      "sha256": "734b34e804195f252eabce2d2d34051dea74fcf52a4da05a79ff9c9eb56cf2e7"
+    },
+    {
+      "path": "game/scripts/caravan_model.gd",
+      "sha256": "da9bb19c1943271ba08e3bf0b05f9876051b08142230e3be24494fa667cdf361"
+    },
+    {
+      "path": "game/scripts/caravan_visual.gd.uid",
+      "sha256": "6446f7081903697f6a453bdb4bffc604581a969413d2c2686ec17ab177d32cfb"
+    },
+    {
+      "path": "game/scripts/cabin_interior_art.gd.uid",
+      "sha256": "f83771fe96b28504cd3a242be6cbeb9ab065b2504e8408217f427356009c485b"
+    },
+    {
+      "path": "game/scripts/caravan_visual.gd",
+      "sha256": "6114ba2038e61269ba596c6f621603aa5283428b54aa2e0797c763148c81661f"
+    },
+    {
+      "path": "game/scripts/cabin_interior_art.gd",
+      "sha256": "04d16e0ef284ff93be62b8ca2b2ab3169bc63877b851c9b61a17ff7885d0b4cd"
+    },
+    {
+      "path": "game/scripts/caravan_view.gd.uid",
+      "sha256": "9bccd16075d0e27650f783bed67629d4c59817a53bf7571150186fceca4b3d83"
+    },
+    {
+      "path": "game/scripts/base_service_view.gd.uid",
+      "sha256": "d7b9991107ab3f34b348c0e4862752153cbcd873ceb094f56b2cd8c49a92859b"
+    },
+    {
+      "path": "game/scripts/caravan_view.gd",
+      "sha256": "cfc8f65ff4692d19da091ee53e8f27e53d88d358a760dfa6311459266f49204e"
+    },
+    {
+      "path": "game/scripts/base_service_view.gd",
+      "sha256": "daf05cf5baffa323b85a79dba722ac926370118eeb74035f51fcb41c6993d094"
+    },
+    {
+      "path": "game/scripts/caravan_model.gd.uid",
+      "sha256": "b9187ae824b9df967c7b3b2b15f3f82dc6d2f03741c2739560fbb92bc4474c03"
+    },
+    {
+      "path": "game/project.godot",
+      "sha256": "5b28d9e940806f41954739cdb7d797206d887862dc2a24905a303dc76f9915fd"
+    },
+    {
+      "path": "game/main.tscn",
+      "sha256": "9709b79409287c72f2ba9bceeb2356aeda2aa533d8b4878fd7dfcd887b4624a7"
+    },
+    {
+      "path": "game/scripts/hud.gd",
+      "sha256": "4657a15aea6d75176e22783d3c4939dafc4970fcf817f249ef46b4ae6760a783"
+    },
+    {
+      "path": "game/scripts/home_art.gd",
+      "sha256": "29e879e02e33afdfeae9095e7728141d1fa4dc9f993fb93d3b26356f6ecfb216"
+    },
+    {
+      "path": "game/scripts/horizon_landscape.gd.uid",
+      "sha256": "bec2b70ad854c0bbea3cb98edc3f5ecd4d7202fb9e1b040e5f6757d1bc08acb1"
+    },
+    {
+      "path": "game/scripts/heading_strip.gd.uid",
+      "sha256": "c5638691af36cc433bd8e22a1330321ce6351e2de72566e22108aea87967370f"
+    },
+    {
+      "path": "game/scripts/horizon_landscape.gd",
+      "sha256": "44774f09640a8930dc57018089d6724a73e017c4c0bb186facfb5792dc258d34"
+    },
+    {
+      "path": "game/scripts/heading_strip.gd",
+      "sha256": "d4922ba9f04055592c35e8b75126617fa26b33973856ecb70d1ed160a75a22b7"
+    },
+    {
+      "path": "game/scripts/home_art.gd.uid",
+      "sha256": "f69a1278ec4a9caf0cd2dba48c70af2da4d3ae0eae806749d5cb0613cc2e2ce6"
+    },
+    {
+      "path": "game/scripts/gameplay_hud.gd.uid",
+      "sha256": "b59b9634beed9c8e619c9eccd4906a0609ae5595ddc087fe67607f85284e0875"
+    },
+    {
+      "path": "game/scripts/gameplay_hud.gd",
+      "sha256": "c3a0d505c53c37c40acd8b4fd14ef4287bf9a77b5e701c9682e5e9f78a1191e5"
+    },
+    {
+      "path": "game/scripts/field_ui.gd",
+      "sha256": "b296922a5b9ae64f2d327dfaef03b0ff2e8782b93b4b6875fd2ced6de4276a1d"
+    },
+    {
+      "path": "game/scripts/field_ui.gd.uid",
+      "sha256": "f564ce8a5c2776a813a63986813ebf03a1fb2ee10174d6642c0295f918fc04f9"
+    },
+    {
+      "path": "game/scripts/facility_visual.gd.uid",
+      "sha256": "3ac1705c83e9b9d8a08f6d55654d6e5fb577d79bb0e1f3eae5cc98730180fe35"
+    },
+    {
+      "path": "game/scripts/facility_visual.gd",
+      "sha256": "658f506e0b71806f38b5d7b015262605e2dc9f8f48d38bb5bcd46659a4932dc2"
+    },
+    {
+      "path": "game/scripts/hud_action_button.gd",
+      "sha256": "98f16dc6eada71e626dad651c99b37b41c4330fba784b7f66107f429840f60fc"
+    },
+    {
+      "path": "game/scripts/hud_action_button.gd.uid",
+      "sha256": "11e7f69dad7e28edcaf2eb35035fc6f0284de1f92f16398339a80a47daa0ebb2"
+    },
+    {
+      "path": "game/scripts/interaction_readout.gd",
+      "sha256": "df46bc03c3dddc18aa91daea4b2f682bdb95f7be61fe7082645b99d716fa48e7"
+    },
+    {
+      "path": "game/scripts/interaction_readout.gd.uid",
+      "sha256": "7245c9526085de47f63ed6da94c9b5caccdb306b95c54693b18bb52933fc8cb3"
+    },
+    {
+      "path": "game/scripts/hud.gd.uid",
+      "sha256": "8fa9af7b7dbdbe7bc7c6025b3e1aa871cf3117fe1d8d2493aa26e46fde53b184"
+    },
+    {
+      "path": "game/scripts/inventory_view.gd",
+      "sha256": "c21ff520794a31047e122ef7b5a59e1b66c1c9a3093dab380552fce4a8eb6b69"
+    },
+    {
+      "path": "game/scripts/world_art.gd.uid",
+      "sha256": "e3c2117d63edddb4b0c4db032b6af8ab7a7113584af14203590efd2f6381841b"
+    },
+    {
+      "path": "game/scripts/world_art.gd",
+      "sha256": "0d109b5469d37a4cc4995feea9993aec2dfaf9b8c139e20932271b4fd5950ceb"
+    },
+    {
+      "path": "game/scripts/world.gd.uid",
+      "sha256": "3cd7bef7512cc130c1246f4af8f1196cf7ea67b8b306f7e5350d378fe9821de4"
+    },
+    {
+      "path": "game/scripts/world.gd",
+      "sha256": "778b7eb846cd2efaa713b5416edc640c66c08ea0d5a0adcb83554260b2242fb7"
+    },
+    {
+      "path": "game/scripts/weather_visual.gd.uid",
+      "sha256": "316871714b4ed86adb0ad6d4a442628f595f263a9908404e8da3b58d828aab15"
+    },
+    {
+      "path": "game/scripts/weather_visual.gd",
+      "sha256": "0cdd5c8f0412124f63c15be0da8be04c9236d63be02b422cde5811bf41364d84"
+    },
+    {
+      "path": "game/scripts/weather_model.gd.uid",
+      "sha256": "02667f563570a276eb549029d337aa0b5322127e1a161b8ae003d2a7c1990cb8"
+    },
+    {
+      "path": "game/scripts/weather_model.gd",
+      "sha256": "7f9c5a7552d31972097f688c79461f92850c18fadd02484a6235f389a6d5bfcb"
+    },
+    {
+      "path": "game/scripts/vitals_strip.gd.uid",
+      "sha256": "4317403ef60bdda6137fd8c5d7fc02baf763910eded296b17e3565740180846e"
+    },
+    {
+      "path": "game/scripts/vitals_strip.gd",
+      "sha256": "60abad08e6ae9495eec26c2fc3ee299a87d4ba43557e062c0320eba5dfa5f179"
+    },
+    {
+      "path": "game/scripts/vehicle_visual.gd.uid",
+      "sha256": "b806923ca0e2406b44c1be9fdcd4f6a0f73662582f161215e7e2261cf59b6e44"
+    },
+    {
+      "path": "game/scripts/vehicle_visual.gd",
+      "sha256": "372c279872e7b6b80931d8b93ad598cc5146df2103e19ed117cc7e7afb6f60ba"
+    },
+    {
+      "path": "game/scripts/title_view.gd.uid",
+      "sha256": "607444d8b9a907d3f8c2c63aa3db47e3786f93d1c33c637f94c55bdaec9fc8aa"
+    },
+    {
+      "path": "game/scripts/title_view.gd",
+      "sha256": "041f662d98aa833246b2f36b9af42807200dd74cf5a43c01b272e268ad1d5a27"
+    },
+    {
+      "path": "game/scripts/title_scene.gd.uid",
+      "sha256": "ec592ffa266aa0a54aa248385f8f35db2ed53ecc54774f6b32efa46b6abfc5b8"
+    },
+    {
+      "path": "game/scripts/title_scene.gd",
+      "sha256": "1a8c942d62fbc9a526c8cda7ef6a3aa708e886ec4d2c7054d6127871e8bbdd61"
+    },
+    {
+      "path": "game/scripts/survival_gauge.gd.uid",
+      "sha256": "7a5e47e381a1244a7ef6fdd6805a1080fbecbe44ae58369f5055635a72f55338"
+    },
+    {
+      "path": "game/scripts/survival_gauge.gd",
+      "sha256": "d9037420defaacd4c56397df817dabe5ef1c47a841a7def796c1d25cffc4b867"
+    },
+    {
+      "path": "game/scripts/simulation.gd.uid",
+      "sha256": "1785d096ce07db43f19dc62ca8c063e4600fd1f1cc931cda09cedf67900cc4af"
+    },
+    {
+      "path": "game/scripts/simulation.gd",
+      "sha256": "b8b1d1d25785df88ae82710bc4f9858f16c469fd5facd3d8fed26d0c3021ac75"
+    },
+    {
+      "path": "game/scripts/route_planner.gd.uid",
+      "sha256": "df6148e3ec63068a04a83356798c9cfa788e4daa3eee29debeaf0c2a1f41145a"
+    },
+    {
+      "path": "game/scripts/route_planner.gd",
+      "sha256": "0dba8a4fd0da846950bb04ae810faf078a0922314bba38f59c598cfec2ca051e"
+    },
+    {
+      "path": "game/scripts/route_art.gd.uid",
+      "sha256": "481b912943e97a1428a46b5245147dcfa45ac591afecd7c719a4a6eeb2d3e312"
+    },
+    {
+      "path": "game/scripts/route_art.gd",
+      "sha256": "899b6b109dcb5f64d79b14ff15b19964b70e69dddb0e5f1787c5f0e22a600ad4"
+    },
+    {
+      "path": "game/scripts/player_visual.gd.uid",
+      "sha256": "9b23874dff23dc83dbf58aedba1ac535b68701faf76989d1b3411e73da0fa3d4"
+    },
+    {
+      "path": "game/scripts/player_visual.gd",
+      "sha256": "cf1421e522e5e0ab766e3533782182d73c4711eaa9c293ffefbca3fd0230f418"
+    },
+    {
+      "path": "game/scripts/opening_sites.gd.uid",
+      "sha256": "42da90558dce53691189914ec1a6c0214d4eceffe2d0242ca0324329f41ec92d"
+    },
+    {
+      "path": "game/scripts/opening_sites.gd",
+      "sha256": "64a8221b07a9da46f863ed9a9c045ce66625f371f1c3ab608317f7ce96223c77"
+    },
+    {
+      "path": "game/scripts/opening_model.gd.uid",
+      "sha256": "8a8e9a0d1c6b0ee95d1569fe46ee34b14632997ff85b6aa7d7078ef94dcbf8cd"
+    },
+    {
+      "path": "game/scripts/opening_model.gd",
+      "sha256": "564796ba6dd71e84efac4fb4b36179eba697ba08a8be090badb0d0c4b82fd8ca"
+    },
+    {
+      "path": "game/scripts/opening_flow.gd.uid",
+      "sha256": "007a038443206cbaca95d5364614801d43f77f470888363dd3088fd4dc6c1cea"
+    },
+    {
+      "path": "game/scripts/opening_flow.gd",
+      "sha256": "9bf96d4d79869c8c1e0de0ba86513c5da5e362ca3a96952e104001e2364825a8"
+    },
+    {
+      "path": "game/scripts/main.gd.uid",
+      "sha256": "dd4ec1408cd62de2040e476fb14268681d34a6589a26afecc6a34fd9ea953511"
+    },
+    {
+      "path": "game/scripts/main.gd",
+      "sha256": "1f7c8ae17fafd224fdc8baa74bdf9cccacbaf4158726387fbb333a61e1807baa"
+    },
+    {
+      "path": "game/scripts/item_art.gd.uid",
+      "sha256": "26cc7d146468c8f68e10810bba051b5b908f329e8a72a564a73bc8b817cd55bb"
+    },
+    {
+      "path": "game/scripts/item_art.gd",
+      "sha256": "c06320a11d40c950bfb2aff2cf6b689d9960056df26b48cf80d5327e5cde1a23"
+    },
+    {
+      "path": "game/scripts/inventory_view.gd.uid",
+      "sha256": "24de29f35678374392903820cd6c70ef434090c0bf19e4dc3c82339e1f843697"
+    },
+    {
+      "path": "game/data/balance.json",
+      "sha256": "cd329647da515696248446639bbfd4cafab7afe57b6acdded00e3f128cbcc548"
+    },
+    {
+      "path": "game/assets/vehicle/vehicle_surface_noise.png.import",
+      "sha256": "94e249187bcb9352e5df289989b2ff87d2f733f85cb849f75f34bdcdd25d7b81"
+    },
+    {
+      "path": "game/assets/vehicle/vehicle_surface_noise.png",
+      "sha256": "43920ab7f0c743a9d3c152c70216a1bdd5f2640110bd85311c8faf555a58d7f7"
+    },
+    {
+      "path": "game/assets/vehicle/vehicle_surface.gdshader.uid",
+      "sha256": "12e4edad0208ef1a563bdb3ac162316d7d87256bb870bd41a399f53a883e2191"
+    },
+    {
+      "path": "game/assets/vehicle/vehicle_surface.gdshader",
+      "sha256": "9cb7842ba9a0211fad5856000b696b23940d1ac57f9b895c0db9b08cf49002f9"
+    },
+    {
+      "path": "game/assets/vehicle/vehicle_material_check.json",
+      "sha256": "3eb6d23eee55caecfa53ea69e66b07f73a6ccd1c8c363b49c53ef9e6dc802329"
+    },
+    {
+      "path": "game/assets/vehicle/vehicle_material_check.gd.uid",
+      "sha256": "ca743a119b9a8e374f784469e8e2986f30edc6a6148e120c5664fd9f678878de"
+    },
+    {
+      "path": "game/assets/vehicle/vehicle_material_check.gd",
+      "sha256": "8f73b7ac20525aef05081d98eba47ba225e04993e63e0749a36dc1cf3d6020b4"
+    },
+    {
+      "path": "game/assets/vehicle/vehicle_materials_README.txt",
+      "sha256": "06e7b24542e8b208256ea616b75bcf46b2eea8897393972e43b132cedca21464"
+    },
+    {
+      "path": "game/assets/vehicle/vehicle_glass.gdshader.uid",
+      "sha256": "4ac86bd9d2c79dcc9bfe0fdd6c05acc6a528834765bd4cc394786568b60e6d30"
+    },
+    {
+      "path": "game/assets/vehicle/vehicle_glass.gdshader",
+      "sha256": "205a0f618bd20039f27db04c87701ad4658936b750b3a9aa9e6fd35f3f02f169"
+    },
+    {
+      "path": "game/assets/vehicle/vehicle_contract_check.gd.uid",
+      "sha256": "19e294541e70e1d9c7249702c2ae0c15864d916fc97db961b46b1fffebfd5417"
+    },
+    {
+      "path": "game/assets/vehicle/vehicle_contract_check.gd",
+      "sha256": "1271166a56cbeaaaec034de701fc115f41426c56f8e274dbf7635a70e512c044"
+    },
+    {
+      "path": "game/assets/vehicle/preview_front.png.import",
+      "sha256": "dcab62454c53e4e31397af62bc20880494cb3c66e567690c2d7627e10de259a1"
+    },
+    {
+      "path": "game/assets/vehicle/preview_front.png",
+      "sha256": "b00ff4e5b1c049ea042654d40a4ff8e35a6ded55733c9503f8d1cbb50e39c0ea"
+    },
+    {
+      "path": "game/assets/vehicle/expedition_truck.glb.import",
+      "sha256": "24cee41b52b2b2094e49ed62ff8144356abef5947319c5caa03c1d89daa387c8"
+    },
+    {
+      "path": "game/assets/vehicle/expedition_truck.glb",
+      "sha256": "efb32376d7b416591b52b0e11e05d986984f5df2ea733e41aff7e8827cbaac44"
+    },
+    {
+      "path": "game/assets/vehicle/asset_manifest.json",
+      "sha256": "54e2d94ebc8214b1edb97612a277a2d9df38c991b82bbdca2ea6ede86a01dd5e"
+    },
+    {
+      "path": "game/assets/ui/sources.json",
+      "sha256": "5f230faaa9da2755791c3a7592d4decbc2e0a958184ce63c5c0dd06b89a0543e"
+    },
+    {
+      "path": "game/assets/ui/inventory_items.png.import",
+      "sha256": "4f2198881e9788df1bbfac7f943bc7404afc3d5c2ba4b267594ca30fdf5a73be"
+    },
+    {
+      "path": "game/assets/ui/inventory_items.png",
+      "sha256": "fcee7c653da304422230bf472c5bb677bfe2f388ee1d6e7e88e6c4a72de4fc9b"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/weathered_planks/roughness.jpg.import",
+      "sha256": "35e7bfef27364ef6e19361f4bd224c1c19ea4bebf34c212a07fce8e298881c1a"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/weathered_planks/roughness.jpg",
+      "sha256": "a017728183597417a350d1846a5a46db9702ee6d472a21c5da2f23015d606aa3"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/weathered_planks/normal.jpg.import",
+      "sha256": "0cdbc49ac4fb0f7453a0ce98092bb99b4791b8452ffb41f50a4d6f7c86ad691e"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/weathered_planks/normal.jpg",
+      "sha256": "381d298f3194ec4961b04b4912b9b6efea4b2ff7b914dac57e24c8b6b0be6a25"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/weathered_planks/albedo.jpg.import",
+      "sha256": "1dbf29b7440bb88a2e8c3b76e7f26eec235a67b39f891834bf848eed0b41f990"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/weathered_planks/albedo.jpg",
+      "sha256": "01c9a372cfd7a7bf471b59c2458ed3ccecc93448aebf7ba0cc5b3b5b6ed24349"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/sources.json",
+      "sha256": "5ce58cfd0506e97c945aaf0ca1fd3d9cb0014cfcfb2c9a3489af8c12a35257e5"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/rock_face/roughness.jpg.import",
+      "sha256": "b8cb42c1e85a3e05d75a17e6e27a0ffb18cfb123aa794681c3301bef62a7d759"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/rock_face/roughness.jpg",
+      "sha256": "70ddfc5d7f292909d18ad56dbb1ff7c3a65809dc031854356c7a6978cb446219"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/rock_face/normal.jpg.import",
+      "sha256": "102777c34f80f2244267dcd251958e6231c313a329a566fe0edde5b10215e054"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/rock_face/normal.jpg",
+      "sha256": "e2682e1286c8b6aca7e01ba7b8fe1726cb6606042b9ee70d097aa67470d410ef"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/rock_face/albedo.jpg.import",
+      "sha256": "21f121e1ffc856765f7840a8f0aec6b5c92c694ecd00283ef32ba2ce2faf2f14"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/rock_face/albedo.jpg",
+      "sha256": "cce4b50517161264bdef196f5e247e328ca3739083cd6044ad3cc54d88cb82e2"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/gravel_floor/roughness.jpg.import",
+      "sha256": "6cc047af1a20d2571e2b89badb1b061f60f0315229bef024b20b2178bc0759ff"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/gravel_floor/roughness.jpg",
+      "sha256": "acf3c8607bcf943ac9f9871e4f57961ce46ea0635232d78af68eebbbf5f62b4b"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/gravel_floor/normal.jpg.import",
+      "sha256": "f167e306ac2128bbbd1463bd5dd368fe0e965da03ca1533fc27759184c5e0bd9"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/gravel_floor/normal.jpg",
+      "sha256": "a3544e4aa7612a0bf0ea4890093b60c9f360234855d389bb9d408d29b90a7131"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/gravel_floor/albedo.jpg.import",
+      "sha256": "93ae44509756fb0b02d3b44901a961df95ba682b8a38d71778d825d5554282e6"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/gravel_floor/albedo.jpg",
+      "sha256": "4e6ff82988506676cfd8a79ac3e2964af239764c0064d4566040167704c4838d"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/forest_ground_04/roughness.jpg.import",
+      "sha256": "2ef03007bbfb535dae08ced5ab3379bbcabad4b7870d08159f2a78d794c29294"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/forest_ground_04/roughness.jpg",
+      "sha256": "89d4d50395eb92824a64132c4bc8a5a09009071e0b325ab66dc3104c7a3090ed"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/forest_ground_04/normal.jpg.import",
+      "sha256": "0dcc4a74d3e46a679811ef3c89be4eb204cfc92553f54599952f4cc4ead78de7"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/forest_ground_04/normal.jpg",
+      "sha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/forest_ground_04/albedo.jpg.import",
+      "sha256": "ca55012d9b6f746d91ab43a5f0e35be3d96e797511cdd424ba94451bbc0c7372"
+    },
+    {
+      "path": "game/assets/textures/polyhaven/forest_ground_04/albedo.jpg",
+      "sha256": "50a4dda30875020c64385261aa7e00e2155b592302fa6794165f58fae73cbd2c"
+    },
+    {
+      "path": "game/assets/route_art/场景资产说明.md",
+      "sha256": "6190bf2742590b667ed9cc37700a7cb313a368aed02be8e464d06ac3fa55b555"
+    },
+    {
+      "path": "game/assets/route_art/weathered_metal.gdshader.uid",
+      "sha256": "d571b8cb4dca934e392405d7544a5f0042ae6b0b954bc45f732f7435fe4343cc"
+    },
+    {
+      "path": "game/assets/route_art/weathered_metal.gdshader",
+      "sha256": "11d3b9c9b1040473a45fabb61df2f91cb7bd6bb2a393f403370012dcc4aada0f"
+    },
+    {
+      "path": "game/assets/route_art/route_dressing.glb.import",
+      "sha256": "138a5a30c3c00c276456816c543c23ffe7df37d2f03c91b46c5a9f76376a9d2d"
+    },
+    {
+      "path": "game/assets/route_art/route_dressing.glb",
+      "sha256": "abc8ba65643cd484d429e86fe98de51c16f812bb006b6916e4559fb3073fb4a9"
+    },
+    {
+      "path": "game/assets/route_art/route_art_check.gd.uid",
+      "sha256": "317b8ce821eb44c159d377a9fc1b7e89efd035024fc3a459a848ddbfa5e267b3"
+    },
+    {
+      "path": "game/assets/route_art/route_art_check.gd",
+      "sha256": "a37583965c02dc2cb8efa3fdc522a928de3a2625768027ff0be0c5ac468a854e"
+    },
+    {
+      "path": "game/assets/route_art/manifest.json",
+      "sha256": "a3fbe6a1f320c9e87a143f1a311896689bab83ce3667b103d9ed89054c5165fc"
+    },
+    {
+      "path": "game/assets/route_art/ground_edge.gdshader.uid",
+      "sha256": "d014cf56335526307910479837acb3c2e0421cf03fd18f5db7ae5ca5db4dc178"
+    },
+    {
+      "path": "game/assets/route_art/ground_edge.gdshader",
+      "sha256": "1bc9365c16167883e021a099bcd8a7263d8aa03add20b26a0d1e5717b7d2a4a7"
+    },
+    {
+      "path": "game/assets/player/source_manifest.json",
+      "sha256": "701b815cef6b1dec0922b37b1178d20b29e30e38c490a8189c9abda80aa0f558"
+    },
+    {
+      "path": "game/assets/player/人物资产说明.md",
+      "sha256": "56427ff976153d9b67279babba3325bb5b2630ebacc36364b86d06c38779c2dc"
+    },
+    {
+      "path": "game/assets/player/player_skinned_asset_check.gd.uid",
+      "sha256": "e0ddec8bfd8279051e5f39e4e58c70fc9c639bf51d3c546b5391deccff1f005e"
+    },
+    {
+      "path": "game/assets/player/player_skinned_asset_check.gd",
+      "sha256": "9f85de6cd8cc01c4263b2431e0ed094cc10a1a4ebb71889b264646fa99bf4623"
+    },
+    {
+      "path": "game/assets/player/player_materials.gd.uid",
+      "sha256": "534e7d7dad248e071e858e39a7c748fd83ad375b9476d119d1f7e7edaa000596"
+    },
+    {
+      "path": "game/assets/player/player_materials.gd",
+      "sha256": "d093fb1ddf80005a9f30cc39b2b195cbf327724ed33fb92d4be1b9f55ec6c69e"
+    },
+    {
+      "path": "game/assets/player/人物资产-0.1.22.md",
+      "sha256": "127607648afa3a51594a27404026a7cd34d6d0da941746ae2191c102a87c0d90"
+    },
+    {
+      "path": "game/assets/player/player_asset_check.gd.uid",
+      "sha256": "04b08eadcd5bad3c9588948f39fcb5b66ba0e524a11f2bbb0db228ddbf15295b"
+    },
+    {
+      "path": "game/assets/player/survivor_leather_normal.png.import",
+      "sha256": "593633252089021c8ace9466da149103ec24b6d40a08971b342f5685b0865bd0"
+    },
+    {
+      "path": "game/assets/player/player_asset_check.gd",
+      "sha256": "e29b22ceb245cb43a80fb1ad17a74a3a35d65f97e4ec3df35ee9c5dadb3aae6e"
+    },
+    {
+      "path": "game/assets/player/survivor_leather_normal.png",
+      "sha256": "88ea8682ec9f91f4de703364a9df5997bc627c726d66162f1f1cd3b8a8856f42"
+    },
+    {
+      "path": "game/assets/player/PLAYER_ART_SOURCES.md",
+      "sha256": "22658b2fe986e46f030f508bcd1930784471c659724c868274b26c8f5d2a06a4"
+    },
+    {
+      "path": "game/assets/player/survivor_knit_normal.png.import",
+      "sha256": "26e90996b900bf5f2c560545d4303e0f142ad965bf67c6559cecb7d1415d1125"
+    },
+    {
+      "path": "game/assets/player/material_provenance.json",
+      "sha256": "32f892dd0158653fcbafe9410cfd5084482efbbb6bbcb5df318299ef82376fd1"
+    },
+    {
+      "path": "game/assets/player/survivor_knit_normal.png",
+      "sha256": "bbe05efe51a1d24cdf6346b1478c2fc326a52fc3de29f71a1cccb63ad96799bd"
+    },
+    {
+      "path": "game/assets/player/manifest.json",
+      "sha256": "d8ab8cc9c1b5a57b8ce0b99c55cf20be6647445d4f1af5d45ae145428266f73c"
+    },
+    {
+      "path": "game/assets/player/survivor_knit_albedo.png.import",
+      "sha256": "00eebeb6369e66fced7d33ac1af5ab989b223f76d6c403212dac7fddd3a2cb0d"
+    },
+    {
+      "path": "game/assets/player/MAKEHUMAN_LICENSE_SCOPE.md",
+      "sha256": "edd99571ca62698f78c943fd4fffb159a413c315fa0d4819d3cec5cadaf8b4f1"
+    },
+    {
+      "path": "game/assets/player/MAKEHUMAN_ASSETS_CC0.md",
+      "sha256": "f6089cba01cb570a24712b41ab8a586ccd3cc5ef53dc266ca50b95c288956d2c"
+    },
+    {
+      "path": "game/assets/player/garment.gdshader.uid",
+      "sha256": "85ad3a8225267640eed0f062d0f3d6ec030c2b6332464ee859087406a0493eca"
+    },
+    {
+      "path": "game/assets/player/garment.gdshader",
+      "sha256": "c14a5e45964a253bd48663fd2c2a7ac281eefaf0d58559c94253cecbc4c73be9"
+    },
+    {
+      "path": "game/assets/player/survivor_knit_albedo.png",
+      "sha256": "dfeebd42ada6fb893ff40e170d836f5c78d9f4c79e3d99b89de54d34ee142495"
+    },
+    {
+      "path": "game/assets/player/survivor_iris_albedo.png.import",
+      "sha256": "0cdd0d2833ec430d011a5d1731ce6086c399a80cebaa200e4ec9ffbbd45888f6"
+    },
+    {
+      "path": "game/assets/player/survivor_head_atlas.png",
+      "sha256": "2b5f2b530dba7ec0acece9b62c3364cd1f723e4f8fdfe060c6423abb766fe9e2"
+    },
+    {
+      "path": "game/assets/player/survivor_canvas_normal.png.import",
+      "sha256": "4fa2565c0fb25ccebb91a13fde4f4cf39dafe9a0257285da2cea53ae2b1cf633"
+    },
+    {
+      "path": "game/assets/player/survivor_iris_albedo.png",
+      "sha256": "9fa1deeab91873cf65407cd87cbc6b6aff5e7299d6eb2849fa33913ab0cce2c0"
+    },
+    {
+      "path": "game/assets/player/survivor_canvas_normal.png",
+      "sha256": "c0691b2ae5c05bd0906f181cd7c296f83522b746a44674f014fdf5b5b2fec281"
+    },
+    {
+      "path": "game/assets/player/survivor_canvas_albedo.png.import",
+      "sha256": "ae5284643ed3d798e60961a913eb5bb4e5c03f45a6e7d8a112fdffd50301e9ac"
+    },
+    {
+      "path": "game/assets/player/survivor_canvas_albedo.png",
+      "sha256": "45f3f3ec900ec69c15b4b87e8fb7dc0eec44de35d764471cc1252e11807c2e63"
+    },
+    {
+      "path": "game/assets/player/survivor_head_atlas.png.import",
+      "sha256": "652312451982cb81cbed34630c19fb82445d452d41b0e14d099468acc15c13bf"
+    },
+    {
+      "path": "game/assets/player/survivor.glb.import",
+      "sha256": "73daa78df10484f21d1ed80a202730d3a89130999ce8dbdd053f498d884c75f0"
+    },
+    {
+      "path": "game/assets/player/survivor.glb",
+      "sha256": "8ca86654f144e1640c49b3279c6e0ded862d82eade3b01d402cfd2ece3e96aef"
+    },
+    {
+      "path": "game/assets/ASSET_NOTICES.txt",
+      "sha256": "e1b439e22fe4c068ab76214cdedc15837b355947af50ce697e51f57262a3ffc7"
+    },
+    {
+      "path": "game/assets/cabin_interior/本轮室内资产说明.md",
+      "sha256": "f20292ddda5923e024fa4dfcb9156574bede4b1657b346b7243a29f9056c6a62"
+    },
+    {
+      "path": "game/assets/cabin_interior/README.txt",
+      "sha256": "7d162fa148f00d544f3aa2711044c6262a80050242c983618217aeba421ebdc4"
+    },
+    {
+      "path": "game/assets/cabin_interior/manifest.json",
+      "sha256": "8667426ad104268fcc6b4ed9fed69fdcc53c0928a4e94f5a648487e36b763436"
+    },
+    {
+      "path": "game/assets/cabin_interior/fixture_meshes_check.gd.uid",
+      "sha256": "fc43e9b6eae0c9b3a6ef47787e529d1ccfaedb7aa0755b15ea88c43d6a4c127e"
+    },
+    {
+      "path": "game/assets/cabin_interior/fixture_meshes_check.gd",
+      "sha256": "d134b70812ca1003281c9fa419a7fc9bfcba2b9898eb34a5fe441fde4824a1df"
+    },
+    {
+      "path": "game/assets/cabin_interior/fixture_meshes.gd.uid",
+      "sha256": "41221bdc65e2f829093cb513b661e9dcee58317f90c246a32ba097dac75366e2"
+    },
+    {
+      "path": "game/assets/cabin_interior/fixture_meshes.gd",
+      "sha256": "b64ea73fcdd0e1e2c31b763f72dc74cd1db78dcaf9895af3e651e91d670650e1"
+    },
+    {
+      "path": "game/assets/cabin_interior/fixture_manifest.json",
+      "sha256": "c9dc999d96519f571ea3df661e45ab623604892e08a41b4d48a02d2cef122774"
+    },
+    {
+      "path": "game/assets/cabin_interior/fabric.gdshader.uid",
+      "sha256": "1b8930273e90d6899046a37d94961fe01fd0f1b95df4123594624d758208ba7d"
+    },
+    {
+      "path": "game/assets/cabin_interior/fabric.gdshader",
+      "sha256": "8c928b878699923beb69adf56161a2054bfc6e6cde6f925cb3e24b61f1e9f8a6"
+    },
+    {
+      "path": "game/assets/cabin_interior/cloth_clearance.json",
+      "sha256": "286f274f39a60f5967b8f2a2491d0371f700718f711d1e82f89e0f2aea8eda84"
+    },
+    {
+      "path": "game/assets/cabin_interior/cabin_interior_check.gd.uid",
+      "sha256": "d6fe8b62e44cb0e75dc8f17cd3f6abd39e59d674e0f36d15d3199fc0c3ca5c1d"
+    },
+    {
+      "path": "game/assets/cabin_interior/cabin_interior_check.gd",
+      "sha256": "38a477b3245c5e2f31717878eae8608081b55398ef8b863992bee8d020d50a2e"
+    },
+    {
+      "path": "game/assets/cabin_interior/cabin_furnishings.glb.import",
+      "sha256": "6cb75ade4dd6f7f4dec486c2af543c29c37e47775ec136f41597424f440987d1"
+    },
+    {
+      "path": "game/assets/cabin_interior/cabin_furnishings.glb",
+      "sha256": "9d49a63250bdd721b09437c0598ea9d091ea1d75be08fc6d2c3dc93a6d112525"
+    },
+    {
+      "path": "game/assets/cabin_interior/botanical_sources.json",
+      "sha256": "64921bc5aacb982986a508eb5e0cb5ca00bc5b23bf0895e6d863392c8171a3a6"
+    },
+    {
+      "path": "game/assets/cabin_interior/botanical_plate.png.import",
+      "sha256": "5fb5fb706e4ddb3d2f4b9496064944160d463b9de405fdb2bdb53ee6407a5e6a"
+    },
+    {
+      "path": "game/assets/cabin_interior/botanical_plate.png",
+      "sha256": "ae91505fa3c21ac5db031b03c8b75984eda3f6483b018d6841132a51748cb4bc"
+    },
+    {
+      "path": "game/assets/home_art/README.txt",
+      "sha256": "4ed5c5e7074183c656e3a616931389303a269ce73858d8e1e86a77da51357566"
+    },
+    {
+      "path": "game/assets/home_art/painted_timber.gdshader.uid",
+      "sha256": "c25f64f9a3e85879158c2644986bb385afd08004fe54cc80c489e6588962b45a"
+    },
+    {
+      "path": "game/assets/home_art/painted_timber.gdshader",
+      "sha256": "20ae7fee1aa3a2b1fc57cb647b01861d9b2a992cfd38f6fc4b2c412803857981"
+    },
+    {
+      "path": "game/assets/home_art/manifest.json",
+      "sha256": "f8864a67a316112a79fc23a56107a77ab5e97d38c4a371257cd5d99a75ec0e4e"
+    },
+    {
+      "path": "game/assets/home_art/home_joinery.glb.import",
+      "sha256": "eb9f7b9fcf04ad33e30e22d8cabbfea5a079e59565f74428c6167045e5d47317"
+    },
+    {
+      "path": "game/assets/home_art/home_joinery.glb",
+      "sha256": "79a2aa25419f90062774993733c66316fbd8ab03644c2bba9d6b15434fd119b6"
+    },
+    {
+      "path": "game/assets/home_art/home_art_check.gd.uid",
+      "sha256": "f0263bf0679ec1b41c54088623cb38d8a70b14d38a04d502edd9c1a94e2764ef"
+    },
+    {
+      "path": "game/assets/home_art/home_art_check.gd",
+      "sha256": "f56b61f7e922b497666e81aa7ecf903edca894989c01ce9dd1cae2b2080a4127"
+    },
+    {
+      "path": "game/assets/home_art/headless_check.json",
+      "sha256": "14376222288240f6377704a8e1480fada892d8b8f40674162c5798cb7e4640dd"
+    },
+    {
+      "path": "game/assets/environment/world_art_contract_check.gd.uid",
+      "sha256": "71a0a10dbfbbe57ea858443bb9940ac0adc0e0a2e4681c194b38f4925df3ed58"
+    },
+    {
+      "path": "game/assets/environment/world_art_contract_check.gd",
+      "sha256": "ce4203954ee056ae425824472138ef82f2b6a5fbbad920050c8f14efa607521a"
+    },
+    {
+      "path": "game/assets/environment/sky/sources.json",
+      "sha256": "de628bbef790a823ff01ed8eb73155c1ebb4b101da187b972a79b61fa5281ec1"
+    },
+    {
+      "path": "game/assets/environment/sky/kloppenheim_01_puresky_2k.hdr.import",
+      "sha256": "e0e92931f04dedbe5f7025cfdedec167fe5149b65f1622a4c73da0427baa6a01"
+    },
+    {
+      "path": "game/assets/environment/sky/kloppenheim_01_puresky_2k.hdr",
+      "sha256": "93ca2257ab8e20f71c1ae4680b015e6748af27c909bd3228fb7cd0fdd369611e"
+    },
+    {
+      "path": "game/assets/environment/room_timber.gdshader.uid",
+      "sha256": "417d8ffcf6bc61f114960126012e46911872bfc49c834a7dc3ca77eb0d5736bd"
+    },
+    {
+      "path": "game/assets/environment/room_timber.gdshader",
+      "sha256": "c97233db3ec365983ae19d3fa7cb429ad2903d7586408221b3a698fe573fe81d"
+    },
+    {
+      "path": "game/assets/environment/room_plaster.gdshader.uid",
+      "sha256": "18e0b08b28136fbe05fcac37efe3767600443e1204730c3cf20598c8b4296ee1"
+    },
+    {
+      "path": "game/assets/environment/room_plaster.gdshader",
+      "sha256": "e16435be130f21e823972af4afa5ccf379f8e7558bd8406bfd2ee8bec616b679"
+    },
+    {
+      "path": "game/assets/environment/repair_props.glb.import",
+      "sha256": "664efaf50440d3aa09fcb47e29006a19c09dd2acc58993aa38f2e930b1b2228d"
+    },
+    {
+      "path": "game/assets/environment/repair_props.glb",
+      "sha256": "1505438de71427d011d95d48d42033163dcc3be1037d1200f56fce5075ae3fa4"
+    },
+    {
+      "path": "game/assets/environment/prepare_ground_material.py",
+      "sha256": "1f8949df3c5f7b4bb957fc731754321faace2da159774dd7e958da83ef51130b"
+    },
+    {
+      "path": "game/assets/environment/photographic_sky.gdshader.uid",
+      "sha256": "acf2bec44d9f475758afa4b67ade0b307ff3a130292b099ac1531b8ef4371df6"
+    },
+    {
+      "path": "game/assets/environment/photographic_sky.gdshader",
+      "sha256": "79ffea794b43bc2600fd1864fb1a15ac7ecc6427e1f2c567d388653b4163b5f6"
+    },
+    {
+      "path": "game/assets/environment/layered_ridges.gdshader.uid",
+      "sha256": "e0b6d415d568260d3be25333f851dd77ecbc1fe7cb8dd4398d4564a8bedd48a5"
+    },
+    {
+      "path": "game/assets/environment/layered_ridges.gdshader",
+      "sha256": "4afe3bb49b188e651e931b4e0f4ee04c6fd6760fb107aa0023625e58ee30d061"
+    },
+    {
+      "path": "game/assets/environment/industrial_props.glb.import",
+      "sha256": "2a225665c14c93ccd956560cff02165f1bbd8220aceaac72c7c9404891e01bd2"
+    },
+    {
+      "path": "game/assets/environment/industrial_props.glb",
+      "sha256": "f77bd1f43c1b52c707246a6dd85c9b2a3ab3c96c5649250d6c8a2fa111a582ec"
+    },
+    {
+      "path": "game/assets/environment/ground_art_sources.json",
+      "sha256": "5834d770fbde7fbd7f2ccdda3b1a53af45c5240a456bd9bc46f6f1cc3743b7d1"
+    },
+    {
+      "path": "game/assets/environment/forest_normal_roughness.png.import",
+      "sha256": "86b97decc55cc96f9e5dfbe0aaff1c0b8edf85946dca4aff3256acf8ee56bbd8"
+    },
+    {
+      "path": "game/assets/environment/forest_normal_roughness.png",
+      "sha256": "c95bd15c2233a03256065184e3206470585989de11325e69527648349f3895c6"
+    },
+    {
+      "path": "game/assets/environment/forest/forest_sources.json",
+      "sha256": "70635191fd4351ec11fb38e67e581f8dffca45f05381fec3a084d7ba2121b613"
+    },
+    {
+      "path": "game/assets/environment/forest/fir_forest.glb.import",
+      "sha256": "55b8d574c6e5fccf915c129b7aa2853778b349dc910c606a9118d9867ac05418"
+    },
+    {
+      "path": "game/assets/environment/forest/fir_forest.glb",
+      "sha256": "f913e10708a8a16c74b349c1763d01ecaddf90b86633cf1aa1612bf7c8a73b2b"
+    },
+    {
+      "path": "game/assets/environment/foliage_sources.json",
+      "sha256": "fb92fe8e375379f9a776208361b7b65fae7ff999d60019a8dc3be50edcbe4f6b"
+    },
+    {
+      "path": "game/assets/environment/foliage/grass_normal_roughness.png.import",
+      "sha256": "523fae2e0f16640abb4ec63c8bbe45a134f1260044188b3f9a0b295e5c86ad30"
+    },
+    {
+      "path": "game/assets/environment/foliage/grass_normal_roughness.png",
+      "sha256": "6fef97c39e2fb3a8b19d425de425d0f91abfa0ae89ae47c3662f1654eebf5ac0"
+    },
+    {
+      "path": "game/assets/environment/foliage/grass_dry_albedo.png.import",
+      "sha256": "649ea7137dc621d24e23c20394a5e154e8b9a3767d6166ccbbee0b3171877705"
+    },
+    {
+      "path": "game/assets/environment/foliage/grass_dry_albedo.png",
+      "sha256": "236d50f51f48453130a3e9494568a5bade17fa0e97b9c1a75bca233efe06f0e0"
+    },
+    {
+      "path": "game/assets/environment/foliage/grass_albedo.png.import",
+      "sha256": "89fac6f3a4ef9ab66a1fbb9375ef52222909cc988302d85d51a321b40a4c2d3e"
+    },
+    {
+      "path": "game/assets/environment/foliage/grass_albedo.png",
+      "sha256": "9bc3aed32eff09b9bdf44fe72807f6f38441c7f6f5057d276244e45b49006642"
+    },
+    {
+      "path": "game/assets/environment/foliage/fir_normal_roughness.png.import",
+      "sha256": "2b6c7feea5d2aa73b681810a08c1160789a771673c1ee520c39ce06707ba3590"
+    },
+    {
+      "path": "game/assets/environment/foliage/fir_normal_roughness.png",
+      "sha256": "177a8257efc4b298d5a02983c644ce33304f0c4a994aafe51219a05c86418478"
+    },
+    {
+      "path": "game/assets/environment/foliage/fir_albedo.png.import",
+      "sha256": "b81d7219aada38cfc5f4133c4d354b672bf4b0121bbdb0150f241e5a873e9fbc"
+    },
+    {
+      "path": "game/assets/environment/foliage/fir_albedo.png",
+      "sha256": "011bb90440268b1e4cfc7ecbea9e3058bff440453310736c023d865bf5abc1e3"
+    },
+    {
+      "path": "game/assets/environment/foliage/bark_normal_roughness.png.import",
+      "sha256": "9f5fb679a4beca858ecb5ad0cc23c24ec81b230703be8a89fd49c45053aac8bf"
+    },
+    {
+      "path": "game/assets/environment/foliage/bark_normal_roughness.png",
+      "sha256": "00d526119eed18d0d6e39f2ab8daedb836b883dd316414d4a96827f517998ee9"
+    },
+    {
+      "path": "game/assets/environment/foliage/bark_albedo.png.import",
+      "sha256": "6788b226b83e17c31497e0d54ed112e13ce9dfe8a77056323e9a18b46657d7f9"
+    },
+    {
+      "path": "game/assets/environment/foliage/bark_albedo.png",
+      "sha256": "58c9938ad2fa44b574910851453d7d18d159cf3a654f8bd705e1b1d18e7ce39b"
+    },
+    {
+      "path": "game/assets/environment/expedition_sites_check.gd.uid",
+      "sha256": "a5285e8ad3124ffee57c739a6ed88e38a68219cb1278ebffd8ea9b285ffa5299"
+    },
+    {
+      "path": "game/assets/environment/expedition_sites_check.gd",
+      "sha256": "7c391e74e36e130202b62f1972b64abfa13f79b40bc902d498c954d0b63a9dbf"
+    },
+    {
+      "path": "game/assets/environment/environment_preview.png.import",
+      "sha256": "6ea93e369079593e7f808f9b7c9a16cfb3c179779d6440777222dff99600058b"
+    },
+    {
+      "path": "game/assets/environment/environment_preview.png",
+      "sha256": "419655b9a8d2f4ccf1c352444ac51fab84abb7d731486160f8062b144b3f5f4e"
+    },
+    {
+      "path": "game/assets/environment/environment_check.gd.uid",
+      "sha256": "a9fd19db4adc412070f078eca76dde322d2c5fec90156646a5fdd6cd285982f4"
+    },
+    {
+      "path": "game/assets/environment/environment_check.gd",
+      "sha256": "a69bcef2ffaa1fa35dd5de86c913f5d2750e4172be6c0ba3d29ee294da63bd54"
+    },
+    {
+      "path": "game/assets/environment/depot_props.glb.import",
+      "sha256": "ca6cae7d817cdf821b22067a597b123352a189e8bc5210abc4f31637fad10e6a"
+    },
+    {
+      "path": "game/assets/environment/depot_props.glb",
+      "sha256": "41e47dc8becf9aea913cf446b72fbce238f915811f118d2cb7134dc45acec25f"
+    },
+    {
+      "path": "game/assets/environment/compacted_gravel_road.gdshader.uid",
+      "sha256": "7f5d4f322a63ad8ebeef471b9aabaf0181e7bdfe49b45eff936880dcfd4fe877"
+    },
+    {
+      "path": "game/assets/environment/compacted_gravel_road.gdshader",
+      "sha256": "d90e849902df7a3bc2599d0c7905d0e9cde0e5f6936e828d747c2457930c8bff"
+    },
+    {
+      "path": "game/assets/environment/cold_forest_floor.gdshader.uid",
+      "sha256": "6a42c02d1349db86765536c026b7cf2f28848199fa26ee3c93dafb50a54cb4a5"
+    },
+    {
+      "path": "game/assets/environment/cold_forest_floor.gdshader",
+      "sha256": "ec81fd4df352910f97c5e3133081611182911d2f225cfec0d1fdb2e28b6d4f34"
+    },
+    {
+      "path": "game/assets/environment/cabin_wallpaper_sources.json",
+      "sha256": "c8ea6426d210123a544615ae4bd269337971e6350c10fc22ce7ebc754ea0c549"
+    },
+    {
+      "path": "game/assets/environment/cabin_botanical_wallpaper.png.import",
+      "sha256": "ae04eba8c03b308d17a27251e1c3b8d54d0413983a85b04156c53ebe1347e71f"
+    },
+    {
+      "path": "game/assets/environment/cabin_botanical_wallpaper.png",
+      "sha256": "5a65de8c38449662b65beaca87c1cce394a13ec24183a4cc68100d3dcf399312"
+    }
+  ]
+}

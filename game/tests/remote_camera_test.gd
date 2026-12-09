@@ -95,7 +95,8 @@ func first(text: String) -> void:
 	check(game.look_sample_valid,"first safe sample establishes reference")
 
 func test_angles() -> void:
-	check(game.remote_look,"process defaults to remote mode")
+	check(not game.remote_look,"normal startup defaults to local relative look")
+	game.remote_look=true # Explicit free-cursor fixture, separate from normal startup.
 	game._on_action("new",null)
 	LegacyFixture.prepare_scene(game)
 	await settle()

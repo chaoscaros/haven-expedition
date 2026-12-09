@@ -98,7 +98,9 @@ var atmosphere:Environment
 var daylight:DirectionalLight3D
 var sky_weather=0.0
 var fallback_keys:Dictionary={}
-var remote_look=true
+# Normal play uses unbounded relative mouse input. Only the explicit preview
+# launcher (or F8 emergency release) opts into the edge-limited free cursor.
+var remote_look=false
 var look_sample_valid=false
 var last_look_position=Vector2.ZERO
 var window_focused=true
@@ -884,7 +886,7 @@ func _emergency_mouse_release()->void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	if ready_world and started:
 		if not hud.modal.visible:_show_pause()
-		hud.toast("鼠标已释放。继续后直接移动鼠标观察，无需按住右键。")
+		hud.toast("鼠标已释放并切为自由光标；要恢复连续转向，请在画面与操作中选择本机游玩。")
 
 func _unhandled_input(event:InputEvent)->void:
 	if not ready_world:return
@@ -1332,7 +1334,8 @@ func _show_pause()->void:
 func _show_settings()->void:
 	_open_cursor()
 	var sync=DisplayServer.window_get_vsync_mode()!=DisplayServer.VSYNC_DISABLED
-	hud.show_panel("settings","画面与操作","直接移动鼠标观察，无需按住右键。Esc 暂停并显示光标，F8 切回自由光标模式。",[{"label":"视角："+("远程预览 · 自由光标" if remote_look else "本机游玩 · 自由视角")+"  /  点击切换","command":"toggle_look_mode","disabled":remote_preview},{"text":"远程预览不锁鼠标，转向受窗口边界限制；方向键可补充转向。本机模式支持连续转向，仅本次运行生效。"},{"label":"垂直同步："+("开" if sync else "关")+"  /  点击切换","command":"toggle_vsync"},{"label":"抗锯齿："+("2×" if get_viewport().msaa_3d==Viewport.MSAA_2X else "关闭")+"  /  点击切换","command":"toggle_aa"},{"label":"鼠标灵敏度："+("标准" if mouse_sensitivity==1 else "低")+"  /  点击切换","command":"toggle_sensitivity"},{"label":"返回暂停菜单" if started else "返回主菜单","command":"pause" if started else "title"},{"text":"限时远程预览始终为窗口模式。\nF3 帧率信息 · F5 手动保存" if remote_preview else "F11 全屏切换 · F3 帧率信息\n其他画面设置随存档保存。F5 手动保存。"}])
+	var look_label="限时远程预览 · 自由光标" if remote_preview else "自由光标 · 转向受窗口限制" if remote_look else "本机游玩 · 自由视角"
+	hud.show_panel("settings","画面与操作","本机游玩会隐藏鼠标，直接移动即可连续转向，无需按住右键。Esc 暂停显示光标，F8 应急切为自由光标。",[{"label":"视角："+look_label+"  /  点击切换","command":"toggle_look_mode","disabled":remote_preview},{"text":"自由光标转向受窗口边界限制，方向键可补充转向。普通启动默认本机视角；远程访问请使用独立的限时预览入口。"},{"label":"垂直同步："+("开" if sync else "关")+"  /  点击切换","command":"toggle_vsync"},{"label":"抗锯齿："+("2×" if get_viewport().msaa_3d==Viewport.MSAA_2X else "关闭")+"  /  点击切换","command":"toggle_aa"},{"label":"鼠标灵敏度："+("标准" if mouse_sensitivity==1 else "低")+"  /  点击切换","command":"toggle_sensitivity"},{"label":"返回暂停菜单" if started else "返回主菜单","command":"pause" if started else "title"},{"text":"限时远程预览始终为窗口模式。\nF3 帧率信息 · F5 手动保存" if remote_preview else "F11 全屏切换 · F3 帧率信息\n其他画面设置随存档保存。F5 手动保存。"}])
 
 func _show_inventory()->void:
 	_open_cursor()

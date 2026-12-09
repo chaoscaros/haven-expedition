@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-12-02",
+  "updated_on": "2026-12-08",
   "timezone": "America/New_York",
-  "current_build_version": "0.1.28",
-  "target_version": "0.1.29",
+  "current_build_version": "0.1.29",
+  "target_version": "0.1.30",
   "status_authority": "本文件是唯一任务状态源。CURRENT记录事实，设计文档记录结果标准。done需要产物和检查；用户审美接受另行记录。",
   "overall_status": "in_progress",
   "user_visual_acceptance": "not_reviewed",
@@ -11,20 +11,19 @@
   "active_task_id": "G28-10",
   "next_action": {
     "task_id": "G28-10",
-    "instruction": "0.1.28源码和Windows便携包已在GitHub发布；优先接收试玩反馈。后续推进车厢自由摆放/旋转、独立容器与设备用途，保留无车开局和旧档兼容，不自动恢复美术工作。先读CURRENT、0.1.28版本说明及车厢设计。"
+    "instruction": "0.1.29鼠标修正版已完成本地验证；接收本机/远程试玩反馈后继续车厢布置和设备功能。先读CURRENT与0.1.29发布记录；美术仍暂缓。"
   },
   "last_checkpoint": {
-    "summary": "0.1.28本地迭代已完成：徒步取得主车、首次运输和现场首厢回收；241生产文件冻结，原生和独立便携包验证完成。历史0.1.2对照4项失败单独保留归因；未声称真人节奏、美术或性能已验收。 本次另完成中文源码提交、origin/main推送、v0.1.28 Release与便携包公开下载SHA256核对；游戏生产文件保持不变。",
+    "summary": "0.1.29普通启动默认本机相对鼠标，原生隔离194项及便携包默认入口通过；正式存档与两个守护未改。准备同步GitHub修正版。",
     "validation": [
-      "evidence/G28-final-verification.json",
-      "evidence/g28-final-tests.json",
-      "evidence/portable-v0128-final-runtime.json",
-      "docs/releases/0.1.28-发布记录.md"
+      "docs/releases/0.1.29-校验.json",
+      "docs/releases/0.1.29.md"
     ],
     "resume_files": [
       "AGENTS.md",
       "docs/ai/STATE.json",
       "docs/ai/CURRENT.md",
+      "docs/releases/0.1.29.md",
       "docs/releases/0.1.28.md",
       "design/车辆与车厢方案.md"
     ],
@@ -401,6 +400,31 @@
         "evidence/g28-final-tests.json",
         "art/reference/v0.1.28/actual/manifest.json"
       ]
+    },
+    {
+      "id": "I29-01",
+      "title": "修复普通启动误用自由光标",
+      "status": "done",
+      "depends_on": [
+        "G28-05"
+      ],
+      "files": [
+        "game/scripts/main.gd",
+        "game/tests/remote_camera_test.gd",
+        "game/tests/local_camera_test.gd"
+      ],
+      "exit_criteria": [
+        "普通启动选择相对鼠标捕获",
+        "远程预览始终自由光标",
+        "菜单/读档/失焦恢复回归",
+        "修正版便携包交付"
+      ],
+      "evidence": [
+        "evidence/mouse-v0129-remote.log",
+        "evidence/mouse-v0129-regression.json",
+        "docs/releases/0.1.29-校验.json",
+        "docs/releases/0.1.29.md"
+      ]
     }
   ],
   "change_log": [
@@ -447,23 +471,14 @@
     "no_historical_pass_as_current": true
   },
   "last_delivery": {
-    "version": "0.1.28",
-    "package": "dist/归途-可玩原型-0.1.28-Windows.zip",
-    "bytes": 88625279,
-    "sha256": "ec14ee882bf1d6acdcdaa6e8696fbf8b1abccdb0910f8c9ea4cbdcbab552d48d",
-    "git_commit_this_round": true,
-    "git_push_this_round": true,
-    "release_published_this_round": true,
-    "previous_package_preserved": "dist/归途-可玩原型-0.1.27-Windows.zip",
-    "source_commit": "c47f970b86d30c139933b9de78edaef07f1bc5ac",
-    "tag": "v0.1.28",
-    "release_url": "https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.28",
-    "release_id": 467200658,
-    "published_at_utc": "2026-12-03T03:11:44Z",
-    "github_asset": "GuiTu-0.1.28-Windows-x64.zip",
-    "download_url": "https://github.com/chaoscaros/haven-expedition/releases/download/v0.1.28/GuiTu-0.1.28-Windows-x64.zip",
-    "anonymous_download_sha256_verified": true,
-    "publication_record": "docs/releases/0.1.28-发布记录.md"
+    "version": "0.1.29",
+    "package": "dist/归途-可玩原型-0.1.29-Windows.zip",
+    "bytes": 88625563,
+    "sha256": "81ea1e58b7706bdb2f049fdcc7144aa9035f87032fdd404bf251f660eca6f6a1",
+    "git_commit_this_round": false,
+    "git_push_this_round": false,
+    "release_published_this_round": false,
+    "previous_package_preserved": "dist/归途-可玩原型-0.1.28-Windows.zip"
   },
   "task_status_values": [
     "todo",
@@ -487,5 +502,24 @@
     "native_validation": "evidence/A25-final-verification.json；本轮有限检查已完成，整体审美未获用户认可。",
     "runtime_sha256": "cf1421e522e5e0ab766e3533782182d73c4711eaa9c293ffefbca3fd0230f418"
   },
-  "visual_goal_status": "deferred_by_user_for_gameplay; not_final_art_acceptance"
+  "visual_goal_status": "deferred_by_user_for_gameplay; not_final_art_acceptance",
+  "previous_delivery": {
+    "version": "0.1.28",
+    "package": "dist/归途-可玩原型-0.1.28-Windows.zip",
+    "bytes": 88625279,
+    "sha256": "ec14ee882bf1d6acdcdaa6e8696fbf8b1abccdb0910f8c9ea4cbdcbab552d48d",
+    "git_commit_this_round": true,
+    "git_push_this_round": true,
+    "release_published_this_round": true,
+    "previous_package_preserved": "dist/归途-可玩原型-0.1.27-Windows.zip",
+    "source_commit": "c47f970b86d30c139933b9de78edaef07f1bc5ac",
+    "tag": "v0.1.28",
+    "release_url": "https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.28",
+    "release_id": 467200658,
+    "published_at_utc": "2026-12-03T03:11:44Z",
+    "github_asset": "GuiTu-0.1.28-Windows-x64.zip",
+    "download_url": "https://github.com/chaoscaros/haven-expedition/releases/download/v0.1.28/GuiTu-0.1.28-Windows-x64.zip",
+    "anonymous_download_sha256_verified": true,
+    "publication_record": "docs/releases/0.1.28-发布记录.md"
+  }
 }

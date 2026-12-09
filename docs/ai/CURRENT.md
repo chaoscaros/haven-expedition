@@ -1,5 +1,13 @@
 # 当前事实与接续环境
 
+日期：2026-12-08，America/New_York。当前本地可玩版 **0.1.29**，修复普通启动误用自由光标导致的边缘限制。普通本机进入游戏捕获并隐藏鼠标，远程预览仍不捕获；F8保持应急自由光标。
+
+本地便携包已验证，正在同步GitHub发布。包88,625,563字节，SHA256 `81ea1e58b7706bdb2f049fdcc7144aa9035f87032fdd404bf251f660eca6f6a1`。原生隔离194项、远程125项、HUD57项、开局118项、保存入口19项及本机无窗口40项通过；物理鼠标/RDP手感仍待真人重试。详见[0.1.29](../releases/0.1.29.md)与[校验清单](../releases/0.1.29-校验.json)。
+
+正式存档和两份守护哈希未改。下一步G28-10；本轮不涉及存档格式或玩法改变。以下0.1.28是历史开发与发布证据。
+
+## 历史0.1.28记录
+
 日期：2026-12-02，America/New_York。根目录 `D:/project/temp/haven-expedition`。先读[项目入口](../../AGENTS.md)与[唯一任务状态](STATE.json)。
 
 Windows原生Godot 4.7.2 Compatibility。当前源码、导出和本地便携包均为 **0.1.28**。包 `dist/归途-可玩原型-0.1.28-Windows.zip`，88,625,279字节，SHA256 `ec14ee882bf1d6acdcdaa6e8696fbf8b1abccdb0910f8c9ea4cbdcbab552d48d`。完整解压双击开始游戏.cmd，不需要开发工具。旧0.1.27包保留。源码已推送origin/main，版本标签v0.1.28对应`c47f970b86d30c139933b9de78edaef07f1bc5ac`；[GitHub Release](https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.28)已公开发布。在线附件`GuiTu-0.1.28-Windows-x64.zip`与本地中文名包字节相同，已匿名实际下载并核对大小和SHA256。发布回执见[发布记录](../releases/0.1.28-发布记录.md)。

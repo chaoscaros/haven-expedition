@@ -2,7 +2,7 @@
 
 使用 **Godot 4.7.2** 制作的 Windows 单人生存探索原型。固定养护站是安全基地；从徒步寻找补给开始，修好废弃工程车，再外出运输、回收设备，逐步组成前后拼接的多层车组。
 
-**当前可玩版：0.1.28，徒步开局与现场取得车辆。** 源码、Windows导出、原生默认入口和独立便携包已验证，证据见[当前事实](docs/ai/CURRENT.md)。已推送完整源码并发布[0.1.28 Windows便携版](https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.28)，公开下载文件的SHA256已核对一致。
+**当前可玩版：0.1.29，修复本机鼠标连续转向。** 源码、Windows导出、原生本机输入和便携包默认入口已验证，证据见[当前事实](docs/ai/CURRENT.md)。0.1.29本地验证已完成，[更新说明](docs/releases/0.1.29.md)记录修复与检查；在线状态以发布页为准。
 
 **AI 接续入口：[AGENTS.md](AGENTS.md)**。玩法变化见[0.1.28说明](docs/releases/0.1.28.md)，唯一任务进度见[STATE.json](docs/ai/STATE.json)。美术依用户要求暂缓，不等于已达到参考游戏的画面水平。
 
@@ -10,9 +10,9 @@
 
 拿到便携包后，**完整解压，再双击 `开始游戏.cmd`**，无需安装 Godot 或 Blender。游戏程序与同目录的 PCK 必须一起保留。远程访问使用包内 `远程预览（90秒自动关闭）.cmd`。
 
-0.1.28 本地包：`dist/归途-可玩原型-0.1.28-Windows.zip`，已完成CRC、中文文件名、启动脚本编码与源目录外运行检查。`dist/` 不随源码仓库分发。
+0.1.29 本地包：`dist/归途-可玩原型-0.1.29-Windows.zip`，已完成CRC、中文文件名、启动脚本编码与源目录外运行检查。`dist/` 不随源码仓库分发。
 
-[下载0.1.28 Windows便携包](https://github.com/chaoscaros/haven-expedition/releases/download/v0.1.28/GuiTu-0.1.28-Windows-x64.zip) · [发布页与校验文件](https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.28)。附件名为 `GuiTu-0.1.28-Windows-x64.zip`，和本地中文文件名的包内容相同；页面的 Source code 附件用于开发，不是直接游玩的程序。
+[下载0.1.29 Windows便携包](https://github.com/chaoscaros/haven-expedition/releases/download/v0.1.29/GuiTu-0.1.29-Windows-x64.zip) · [发布页与校验文件](https://github.com/chaoscaros/haven-expedition/releases/tag/v0.1.29)。附件名为 `GuiTu-0.1.29-Windows-x64.zip`，和本地中文文件名的包内容相同；页面的 Source code 附件用于开发，不是直接游玩的程序。
 
 **继续旅程会保留旧存档的车辆、材料和车厢布置。** 新的徒步开局适用于“开始新的旅程”。已有进度选择重开后，会在下一次保存时被替换；想保留两个进度，先复制 `saves/` 文件夹。
 
